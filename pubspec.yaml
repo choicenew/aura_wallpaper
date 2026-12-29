@@ -1,5 +1,5 @@
 name: aura_wallpaper
-description: "A new Flutter project."
+description: "Aura Wallpaper powered by Pyro packages and Flutter JS plugins."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -14,18 +14,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  flutter_riverpod: ^3.4.3
-  purchase_package:
-    path: packages/purchase_package
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
   isar_community: ^3.3.2
   isar_community_flutter_libs: ^3.3.2
-
-
-  riverpod_annotation: ^3.0.3
-  hetu_script:
-    path: packages/hetu-script/packages/hetu_script
-  hetu_script_flutter:
-    path: packages/hetu-script/packages/hetu_script_flutter
 
   path_provider: ^2.1.5
   http: ^1.6.0
@@ -44,39 +36,25 @@ dependencies:
   shared_preferences: ^2.5.3
   flutter_secure_storage: ^9.2.4
   json_annotation: ^4.9.0
-  firebase_core: ^4.2.1
-  firebase_analytics: ^12.0.4
-  firebase_remote_config: ^6.1.2
-  firebase_messaging: ^16.0.4
+  firebase_core: ^5.3.0
+  firebase_analytics: any
+  firebase_remote_config: ^7.2.0
+  firebase_messaging: any
   google_mobile_ads: ^5.3.1
   freezed_annotation: ^3.1.0
   archive: ^4.0.9
   path: ^1.9.1
   flutter_staggered_grid_view: ^0.7.0
-
-  cloud_sync_package:
-    path: packages/cloud_sync_package
-  supabase_sync_package:
-    path: packages/supabase_sync_package
-  config_package:
-    path: packages/config_package
-  aura_remote_config:
-    path: packages/aura_remote_config
   image_picker: ^1.2.1
   share_plus: ^12.0.1
   base32: ^2.2.0
   translator: ^1.0.4+1
   translate_text: ^1.8.0
-  translation_engine:
-    path: packages/translation_engine
   sensors_plus: ^7.0.0
   app_usage: ^4.0.1
-  pyro_engine:
-    path: packages/pyro_engine
-  pyro_hetu_script_engine:
-    path: packages/pyro_hetu_script_engine
-  magma_ads_package:
-    path: packages/magma_ads_package
+  world_flags: ^2.9.1
+
+  # Pyro Packages (from ../packages)
   pyro_wallpaper_models:
     path: ../packages/wallpaper/pyro_wallpaper_models
   pyro_media_models:
@@ -89,7 +67,20 @@ dependencies:
     path: ../packages/source/pyro_js_plugin_core
   pyro_source_js:
     path: ../packages/source/pyro_source_js
-  world_flags: ^2.9.1
+  pyro_purchase_core:
+    path: ../packages/commercial/pyro_purchase_core
+  pyro_ads_hub:
+    path: ../packages/commercial/pyro_ads_hub
+  pyro_config_local:
+    path: ../packages/config/pyro_config_local
+  pyro_config_remote:
+    path: ../packages/config/pyro_config_remote
+  pyro_sync_hub:
+    path: ../packages/sync/pyro_sync_hub
+  pyro_sync_protocol:
+    path: ../packages/sync/pyro_sync_protocol
+  pyro_api_translate:
+    path: ../packages/translation/pyro_api_translate
 
 dependency_overrides:
   intl: any
@@ -98,11 +89,11 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  riverpod_generator: ^3.0.3
-  build_runner: ^2.4.14
-  isar_community_generator: ^3.3.2
-  json_serializable: ^6.9.5
-  freezed: ^3.2.3
+  riverpod_generator: any
+  build_runner: any
+  isar_community_generator: any
+  json_serializable: any
+  freezed: any
   mockito: ^5.5.0
 
 flutter:
@@ -114,7 +105,3 @@ flutter:
     - assets/scripts/strategies/smart_strategy/src/
     - assets/templates/
     - assets/templates/strategy_folder_template/
-
-
-    
-
