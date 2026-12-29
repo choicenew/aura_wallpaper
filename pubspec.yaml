@@ -80,7 +80,8 @@ dependencies:
   pyro_wallpaper_models:
     path: ../packages/wallpaper/pyro_wallpaper_models
   pyro_media_models:
-    path: ../packages/media/pyro_media_models
+    git:
+      url: https://github.com/choicenew/pyro-media-models.git
   pyro_central_database_protocol:
     path: ../packages/database/pyro_central_database_protocol
   pyro_central_database_hub:
