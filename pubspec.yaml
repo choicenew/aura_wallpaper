@@ -85,6 +85,10 @@ dependencies:
     path: ../packages/database/pyro_central_database_protocol
   pyro_central_database_hub:
     path: ../packages/database/pyro_central_database_hub
+  pyro_js_plugin_core:
+    path: ../packages/source/pyro_js_plugin_core
+  pyro_source_js:
+    path: ../packages/source/pyro_source_js
   world_flags: ^2.9.1
 
 dependency_overrides:

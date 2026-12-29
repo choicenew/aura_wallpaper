@@ -5,7 +5,9 @@ import 'package:path_provider/path_provider.dart';
 import '../../data/local/isar_service.dart';
 import '../../domain/entities/plugin.dart';
 import '../../domain/repository/plugin_repository.dart';
+import 'package:pyro_source_js/pyro_source_js.dart';
 import '../hetu/hetu_service.dart';
+import '../js/js_plugin_executor.dart';
 import 'package:hetu_script/value/struct/struct.dart';
 
 part 'plugin_manager.g.dart';
@@ -14,24 +16,33 @@ part 'plugin_manager.g.dart';
 PluginManager pluginManager(Ref ref) {
   final hetuService = ref.watch(hetuServiceProvider);
   final pluginRepository = ref.watch(pluginRepositoryProvider);
-  return PluginManager(hetuService, pluginRepository);
+  final jsSourceExecutor = ref.watch(jsSourceExecutorProvider);
+  return PluginManager(hetuService, pluginRepository, jsSourceExecutor: jsSourceExecutor);
 }
 
 class PluginManager {
   final HetuService _hetuService;
   final PluginRepository _pluginRepository;
+  final JsSourceExecutor? _jsSourceExecutor;
 
   bool _isLoaded = false;
 
-  PluginManager(this._hetuService, this._pluginRepository);
+  PluginManager(this._hetuService, this._pluginRepository, {JsSourceExecutor? jsSourceExecutor}) : _jsSourceExecutor = jsSourceExecutor;
 
-  // --- [API 1] 初始�?(兼容旧代�? ---
+  /// Preheats a JS plugin directory using the injected [JsSourceExecutor].
+  Future<void> loadJsPluginDirectory(String dirPath, {bool verifyChecksum = true}) async {
+    final executor = _jsSourceExecutor;
+    if (executor == null) return;
+    await executor.preheatFromDirectory(dirPath, verifyChecksum: verifyChecksum);
+  }
+
+  // --- [API 1] 初始�?(兼容旧代�? ---
   Future<void> init() async {
-    // PluginRegistry 绑定已在 HetuService.init() 中完�?
+    // PluginRegistry 绑定已在 HetuService.init() 中完�?
     await loadAllPlugins();
   }
 
-  // --- [API 2] 加载所有插�?(从数据库) ---
+  // --- [API 2] 加载所有插�?(从数据库) ---
   // 核心修改：只 eval 脚本作为模块，不再尝试实例化
   Future<void> loadAllPlugins() async {
     if (_isLoaded) return;
@@ -53,17 +64,17 @@ class PluginManager {
 
     _isLoaded = true;
     print(
-        "�?[PluginManager] Loaded $loadedCount/${enabledPlugins.length} plugin modules.");
+        "�?[PluginManager] Loaded $loadedCount/${enabledPlugins.length} plugin modules.");
   }
 
-  // --- [API 3] 加载单个文件 (�?Installer/UI 调用) ---
-  // 这个方法的职责是：【新安装】。它需要运行脚�?-> 提取信息 -> 存入数据�?
+  // --- [API 3] 加载单个文件 (�?Installer/UI 调用) ---
+  // 这个方法的职责是：【新安装】。它需要运行脚�?-> 提取信息 -> 存入数据�?
   Future<void> loadPlugin(File file) async {
     try {
       if (!await file.exists()) throw Exception("File not found: ${file.path}");
 
       final content = await file.readAsString();
-      // 临时用文件名�?ID，后面会用脚本里的真�?ID 覆盖
+      // 临时用文件名�?ID，后面会用脚本里的真�?ID 覆盖
       final tempId = file.uri.pathSegments.last.replaceAll('.ht', '');
 
       print("[PluginManager] Installing/Loading new file: $tempId");
@@ -76,10 +87,10 @@ class PluginManager {
       // 使用动态导入来获取 manifest
       await _extractAndRegisterMetadata(tempId, file.path);
 
-      print("�?[PluginManager] Plugin installed: $tempId");
+      print("�?[PluginManager] Plugin installed: $tempId");
     } catch (e) {
-      print("�?Error loading plugin file ${file.path}: $e");
-      rethrow; // 抛出异常�?UI 显示
+      print("�?Error loading plugin file ${file.path}: $e");
+      rethrow; // 抛出异常�?UI 显示
     }
   }
 
@@ -88,7 +99,7 @@ class PluginManager {
       String moduleId, String filePath) async {
     try {
       // 尝试通过动态导入获取插件的 manifest
-      // 支持两种类型：Source �?Strategy
+      // 支持两种类型：Source �?Strategy
       // 提取 Manifest
       Map<String, dynamic>? manifest;
       String? type;
@@ -200,7 +211,7 @@ class PluginManager {
         return;
       }
 
-      // 存入数据�?
+      // 存入数据�?
       final id = manifest['id'] ?? moduleId;
       final existing = await _pluginRepository.getPlugin(id);
 
@@ -375,7 +386,7 @@ class PluginManager {
       }
 
       await _pluginRepository.savePlugin(plugin);
-      print('�?[PluginManager] Registered to DB: ${plugin.name} ($id)');
+      print('�?[PluginManager] Registered to DB: ${plugin.name} ($id)');
     } catch (e) {
       print('Error extracting metadata: $e');
     }
@@ -384,7 +395,7 @@ class PluginManager {
   // --- [API 5] 更新插件配置 ---
   Future<void> updatePlugin(PluginEntity plugin) async {
     await _pluginRepository.savePlugin(plugin);
-    print("�?[PluginManager] Plugin updated: ${plugin.identifier}");
+    print("�?[PluginManager] Plugin updated: ${plugin.identifier}");
   }
 
   // --- [API 6] 删除插件 ---
@@ -419,14 +430,14 @@ class PluginManager {
         }
       }
     } catch (e) {
-      print("�?Error deleting plugin files: $e");
+      print("�?Error deleting plugin files: $e");
     }
   }
 
   // --- 私有辅助方法 ---
 
-  // 纯运行逻辑：读取文�?-> Eval as module
-  // 不再尝试实例化，只将脚本注册为模�?
+  // 纯运行逻辑：读取文�?-> Eval as module
+  // 不再尝试实例化，只将脚本注册为模�?
   Future<bool> _runPluginScript(String id, String path) async {
     final file = File(path);
     if (!await file.exists()) {
@@ -458,7 +469,7 @@ class PluginManager {
       print("  📦 Module registered: $id (Source: $sourceName)");
       return true;
     } catch (e) {
-      print("  �?Failed to load module $id: $e");
+      print("  �?Failed to load module $id: $e");
       return false;
     }
   }
