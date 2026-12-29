@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../infrastructure/translation/translation_service.dart';
+import 'package:pyro_api_translate/pyro_api_translate.dart';
 import '../language/provider/language_provider.dart';
 
 class TranslatedText extends ConsumerStatefulWidget {
@@ -35,8 +35,6 @@ class _TranslatedTextState extends ConsumerState<TranslatedText> {
   }
 
   Future<void> _triggerTranslation() async {
-    final service = ref.read(translationServiceProvider);
-
     // Get current locale from provider
     final locale = ref.read(localeProvider).value;
     if (locale == null) return;
@@ -50,7 +48,10 @@ class _TranslatedTextState extends ConsumerState<TranslatedText> {
     }
 
     try {
-      final result = await service.translate(widget.text, targetLang: target);
+      final result = await defaultTranslationService.translate(
+        widget.text,
+        targetLanguage: target,
+      );
       if (mounted && result != widget.text) {
         setState(() {
           _translatedText = result;

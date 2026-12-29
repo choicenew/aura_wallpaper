@@ -1,6 +1,7 @@
 // lib/data/services/weather_service.dart
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:aura_wallpaper/domain/engine/algorithm_types.dart';
 
@@ -72,7 +73,7 @@ class WeatherService {
             .toDouble(), // Simplified proxy
       );
     } catch (e) {
-      print("Weather/AQI fetch failed: $e");
+      debugPrint("Weather/AQI fetch failed: $e");
       // Fallback default
       return AtmosphereState(
         temperature: 20,

@@ -12,25 +12,25 @@ class PluginService {
 
   PluginService(this._searchService);
 
-  /// 统一入口：获取壁�?
-  /// 逻辑�?
-  /// 1. �?QueryLockService 申请一�?"领图凭证" (Future)
-  /// 2. 检�?QueryLockService 是否缺货
-  /// 3. 如果缺货且没有进货线程在运行，启�?_startProducerLoop
+  /// 统一入口：获取壁�?
+  /// 逻辑�?
+  /// 1. �?QueryLockService 申请一�?"领图凭证" (Future)
+  /// 2. 检�?QueryLockService 是否缺货
+  /// 3. 如果缺货且没有进货线程在运行，启�?_startProducerLoop
   Future<WallpaperEntity?> fetchByQuery(String query,
       {String pluginId = 'default'}) async {
     try {
       final cacheKey = '$pluginId:$query';
 
-      // 1. 获取凭证 (自动排队或立即拿到缓�?
+      // 1. 获取凭证 (自动排队或立即拿到缓�?
       final ticket = QueryLockService.requestWaitTicket(cacheKey);
 
-      // 2. 检查是否需要进�?
+      // 2. 检查是否需要进�?
       if (QueryLockService.needsData(cacheKey)) {
         if (!_fetchingLock.containsKey(cacheKey)) {
           print(
               '[PluginService] Needs data for $cacheKey, starting producer loop...');
-          // 不等�?loop 完成，直接返回凭证让 UI 等待
+          // 不等�?loop 完成，直接返回凭证让 UI 等待
           _startProducerLoop(cacheKey, query, pluginId);
         } else {
           print('[PluginService] Needs data, but producer already running.');
@@ -45,7 +45,7 @@ class PluginService {
   }
 
   // --- Producer Logic ---
-  // 持续进货，直到填�?QueryLockService 的需�?
+  // 持续进货，直到填�?QueryLockService 的需�?
   Future<void> _startProducerLoop(
       String key, String query, String pluginId) async {
     final lockCompleter = Completer<void>();
@@ -73,7 +73,7 @@ class PluginService {
             }
           }
 
-          // 投喂数据，QueryLockService 会自动分发给等待�?
+          // 投喂数据，QueryLockService 会自动分发给等待�?
           QueryLockService.feedData(key, results, page);
         } catch (e) {
           print('[PluginService] Producer Error: $e');

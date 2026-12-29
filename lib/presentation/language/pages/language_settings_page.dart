@@ -22,8 +22,8 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 2. 【修改】ref.watch(localeProvider) 现在返回的是一�?AsyncValue<Locale>
-    // 我们用一个新变量�?asyncLocale 来表示它的异步特�?
+    // 2. 【修改】ref.watch(localeProvider) 现在返回的是一�?AsyncValue<Locale>
+    // 我们用一个新变量�?asyncLocale 来表示它的异步特�?
     final asyncLocale = ref.watch(localeProvider);
 
     return Scaffold(
@@ -41,11 +41,11 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
           ),
         ],
       ),
-      // 3. 【核心修改】使�?asyncLocale.when 来根�?provider 的状态构建不同的UI
-      // 这是处理异步 Provider 的标准和最佳实�?
+      // 3. 【核心修改】使�?asyncLocale.when 来根�?provider 的状态构建不同的UI
+      // 这是处理异步 Provider 的标准和最佳实�?
       body: asyncLocale.when(
-        // (A) 当数据成功加载时�?data' 回调会被调用
-        // 它会提供一个解包后�?'currentLocale' (Locale 类型) 对象
+        // (A) 当数据成功加载时�?data' 回调会被调用
+        // 它会提供一个解包后�?'currentLocale' (Locale 类型) 对象
         data: (currentLocale) {
           // 在这里返回你原来的UI布局
           return ListView(
@@ -53,19 +53,19 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
             children: [
               LanguageSelectionWidget(
                 supportedLocales: _supportedLocales,
-                // 直接使用�?'data' 回调中获取的 currentLocale
+                // 直接使用�?'data' 回调中获取的 currentLocale
                 currentLocale: currentLocale,
-                // 获取 notifier 的方式保持不�?
+                // 获取 notifier 的方式保持不�?
                 localeNotifier: ref.read(localeProvider.notifier),
               ),
             ],
           );
         },
 
-        // (B) �?Provider 正在加载初始数据�?(例如，从SharedPreferences读取)
+        // (B) �?Provider 正在加载初始数据�?(例如，从SharedPreferences读取)
         // 'loading' 回调会被调用
         loading: () {
-          // 在加载期间，显示一个居中的加载指示�?
+          // 在加载期间，显示一个居中的加载指示�?
           return const Center(
             child: CircularProgressIndicator(),
           );

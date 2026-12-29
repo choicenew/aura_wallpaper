@@ -2,11 +2,21 @@
 
 import 'package:aura_wallpaper/domain/entities/wallpaper.dart';
 
-// Export everything from Pyro Engine EXCEPT Decision
+// ignore_for_file: implementation_imports
+// Export everything from Pyro Algorithm Recommend EXCEPT Decision
 // We keep Decision locally because it depends on WallpaperEntity (Domain).
 // Pyro's Decision is generic, which is great for the engine but the UI expects concrete WallpaperEntity.
-export 'package:pyro_engine/pyro_engine.dart' hide Decision;
-// Also hide Calculator placeholder if it exists.
+export 'package:pyro_algorithm_recommend/pyro_algorithm_recommend.dart'
+    hide Decision;
+export 'package:pyro_algorithm_recommend/src/models/safety_config.dart';
+export 'package:pyro_algorithm_recommend/src/models/resonance_config.dart';
+export 'package:pyro_algorithm_recommend/src/safety/tag_sanitizer.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/attention_algorithm.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/variable_reward_algorithm.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/negative_feedback_algorithm.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/memory_recall_algorithm.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/followed_author_algorithm.dart';
+export 'package:pyro_algorithm_recommend/src/algorithms/commercial_pacing_algorithm.dart';
 // Note: Pyro types like AtmosphereState, UserConfig, RiskProfile will be used globally.
 
 // --- Local Decision Class (Domain Specific) ---
@@ -14,7 +24,7 @@ export 'package:pyro_engine/pyro_engine.dart' hide Decision;
 
 // NOTE: We could potentially make this implement/extend Pyro's generic decision if we wanted polymorphism,
 // but for simple JSON/Data passing, a standalone class is fine as long as the engine produces it.
-import 'package:pyro_engine/pyro_engine.dart'
+import 'package:pyro_algorithm_recommend/pyro_algorithm_recommend.dart'
     show
         RiskProfile,
         AdTrafficTier; // Explicitly import needed types for Decision

@@ -15,7 +15,7 @@ import 'package:aura_wallpaper/domain/entities/wallpaper.dart';
 import 'package:aura_wallpaper/domain/entities/plugin.dart';
 import 'package:aura_wallpaper/domain/repository/followed_author_repository.dart';
 import 'package:aura_wallpaper/data/services/pyro_config_loader.dart';
-import 'package:pyro_engine/pyro_engine.dart' hide Decision; // For SafetyConfig
+// SafetyConfig & algorithms exported via algorithm_types.dart
 
 // Generate Mocks
 @GenerateNiceMocks([

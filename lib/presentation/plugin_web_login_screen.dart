@@ -114,7 +114,7 @@ class _WebLoginScreenState extends ConsumerState<WebLoginScreen> {
             }
           }
         } catch (e) {
-          print('[_WebLoginScreen] ‚ù?Interception Regex Error: $e');
+          print('[_WebLoginScreen] ÔøΩ?Interception Regex Error: $e');
         }
       }
     }
@@ -230,9 +230,9 @@ class _WebLoginScreenState extends ConsumerState<WebLoginScreen> {
                               '[_WebLoginScreen] üç™ Shared cookie: ${cookie.name}');
                         }
                         print(
-                            '[_WebLoginScreen] ‚ú?All cookies shared with WebViewService');
+                            '[_WebLoginScreen] ÔøΩ?All cookies shared with WebViewService');
                       } catch (e) {
-                        print('[_WebLoginScreen] ‚ù?Cookie sharing failed: $e');
+                        print('[_WebLoginScreen] ÔøΩ?Cookie sharing failed: $e');
                       }
                     }
                   }

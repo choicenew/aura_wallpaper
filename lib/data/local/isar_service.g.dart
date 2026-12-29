@@ -10,11 +10,11 @@ part of 'isar_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(isarInstance)
-const isarInstanceProvider = IsarInstanceProvider._();
+final isarInstanceProvider = IsarInstanceProvider._();
 
 final class IsarInstanceProvider extends $FunctionalProvider<Isar, Isar, Isar>
     with $Provider<Isar> {
-  const IsarInstanceProvider._()
+  IsarInstanceProvider._()
       : super(
           from: null,
           argument: null,
@@ -50,13 +50,13 @@ final class IsarInstanceProvider extends $FunctionalProvider<Isar, Isar, Isar>
 String _$isarInstanceHash() => r'950b975a099e5d597edbac1d23d6021c94c6f660';
 
 @ProviderFor(pluginRepository)
-const pluginRepositoryProvider = PluginRepositoryProvider._();
+final pluginRepositoryProvider = PluginRepositoryProvider._();
 
 final class PluginRepositoryProvider extends $FunctionalProvider<
     PluginRepository,
     PluginRepository,
     PluginRepository> with $Provider<PluginRepository> {
-  const PluginRepositoryProvider._()
+  PluginRepositoryProvider._()
       : super(
           from: null,
           argument: null,
@@ -92,13 +92,13 @@ final class PluginRepositoryProvider extends $FunctionalProvider<
 String _$pluginRepositoryHash() => r'70ee9053ac7e50b685ebf256d9be1b1406df1e74';
 
 @ProviderFor(wallpaperRepository)
-const wallpaperRepositoryProvider = WallpaperRepositoryProvider._();
+final wallpaperRepositoryProvider = WallpaperRepositoryProvider._();
 
 final class WallpaperRepositoryProvider extends $FunctionalProvider<
     WallpaperRepository,
     WallpaperRepository,
     WallpaperRepository> with $Provider<WallpaperRepository> {
-  const WallpaperRepositoryProvider._()
+  WallpaperRepositoryProvider._()
       : super(
           from: null,
           argument: null,
@@ -136,13 +136,13 @@ String _$wallpaperRepositoryHash() =>
     r'3b4e04895ca1b3ad5a1a744d360962376ce3f3f3';
 
 @ProviderFor(collectionRepository)
-const collectionRepositoryProvider = CollectionRepositoryProvider._();
+final collectionRepositoryProvider = CollectionRepositoryProvider._();
 
 final class CollectionRepositoryProvider extends $FunctionalProvider<
     CollectionRepository,
     CollectionRepository,
     CollectionRepository> with $Provider<CollectionRepository> {
-  const CollectionRepositoryProvider._()
+  CollectionRepositoryProvider._()
       : super(
           from: null,
           argument: null,
@@ -180,13 +180,13 @@ String _$collectionRepositoryHash() =>
     r'd22ba190f8968cdd81784f44dd55a0fbfa930574';
 
 @ProviderFor(feedCacheRepository)
-const feedCacheRepositoryProvider = FeedCacheRepositoryProvider._();
+final feedCacheRepositoryProvider = FeedCacheRepositoryProvider._();
 
 final class FeedCacheRepositoryProvider extends $FunctionalProvider<
     IsarFeedCacheRepository,
     IsarFeedCacheRepository,
     IsarFeedCacheRepository> with $Provider<IsarFeedCacheRepository> {
-  const FeedCacheRepositoryProvider._()
+  FeedCacheRepositoryProvider._()
       : super(
           from: null,
           argument: null,
@@ -224,13 +224,13 @@ String _$feedCacheRepositoryHash() =>
     r'6b193772b8980f44828e23c099cab043d976abff';
 
 @ProviderFor(followedAuthorRepository)
-const followedAuthorRepositoryProvider = FollowedAuthorRepositoryProvider._();
+final followedAuthorRepositoryProvider = FollowedAuthorRepositoryProvider._();
 
 final class FollowedAuthorRepositoryProvider extends $FunctionalProvider<
     FollowedAuthorRepository,
     FollowedAuthorRepository,
     FollowedAuthorRepository> with $Provider<FollowedAuthorRepository> {
-  const FollowedAuthorRepositoryProvider._()
+  FollowedAuthorRepositoryProvider._()
       : super(
           from: null,
           argument: null,

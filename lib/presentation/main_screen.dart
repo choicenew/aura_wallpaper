@@ -17,7 +17,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   final List<Widget> _pages = [
     const UnifiedFeedPage(), // 1. Feed (首页)
     const HistoryPage(), // 2. History (历史记录)
-    const WorkshopPage(), // 3. Workshop (车间：插件管�?
+    const WorkshopPage(), // 3. Workshop (车间：插件管�?
   ];
 
   @override

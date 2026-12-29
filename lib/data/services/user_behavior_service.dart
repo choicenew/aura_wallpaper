@@ -81,7 +81,7 @@ class UserBehaviorService {
 
   void logDislike() {
     // Placeholder: In real app, send to analytics or updating weighting
-    print("User Disliked Content");
+    debugPrint("User Disliked Content");
   }
 
   void _cleanOldData(DateTime now) {

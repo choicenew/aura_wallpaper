@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
 import 'package:aura_wallpaper/data/services/wallpaper_remote_config_service.dart';
-import 'package:aura_remote_config/aura_remote_config.dart';
+import 'package:pyro_config_remote/pyro_config_remote.dart';
 
 // Generate Mock for AuraRemoteConfig
 @GenerateNiceMocks([MockSpec<AuraRemoteConfig>()])

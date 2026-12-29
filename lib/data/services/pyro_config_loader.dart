@@ -1,6 +1,7 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:pyro_engine/pyro_engine.dart';
+import 'package:aura_wallpaper/domain/engine/algorithm_types.dart';
 
 /// Anti-Corruption Layer for loading Pyro Engine configurations.
 /// Decouples the Engine from the Network.
@@ -22,10 +23,11 @@ class PyroConfigLoader {
           return SafetyConfig.fromJson(json);
         }
       } else {
-        print('‚ù?SafetyConfig fetch failed: ${response.statusCode}');
+        debugPrint(
+            '[PyroConfigLoader] SafetyConfig fetch failed: ${response.statusCode}');
       }
     } catch (e) {
-      print('‚ù?SafetyConfig load error: $e');
+      debugPrint('[PyroConfigLoader] SafetyConfig load error: $e');
     }
     // Fallback to safe default (empty blacklist)
     return SafetyConfig.empty;
@@ -44,10 +46,11 @@ class PyroConfigLoader {
           return ResonanceConfig.fromJson(json);
         }
       } else {
-        print('‚ù?ResonanceConfig fetch failed: ${response.statusCode}');
+        debugPrint(
+            '[PyroConfigLoader] ResonanceConfig fetch failed: ${response.statusCode}');
       }
     } catch (e) {
-      print('‚ù?ResonanceConfig load error: $e');
+      debugPrint('[PyroConfigLoader] ResonanceConfig load error: $e');
     }
     return null;
   }

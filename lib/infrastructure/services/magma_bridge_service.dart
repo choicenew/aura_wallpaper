@@ -1,53 +1,74 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:magma_ads_package/magma.dart' as magma;
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 
 import '../../domain/engine/engine_provider.dart';
-import '../../domain/engine/algorithm_types.dart'; // For AdTrafficTier
 
-/// Bridging Service: Listens to Aura Engine -> Updates Magma Strategy
+/// Tracks the active [AdTrafficTier] emitted by AuraMasterEngine.
+class ActiveAdTierNotifier extends Notifier<AdTrafficTier> {
+  @override
+  AdTrafficTier build() => AdTrafficTier.tier1;
+
+  void setTier(AdTrafficTier tier) {
+    if (state != tier) {
+      state = tier;
+    }
+  }
+}
+
+final activeAdTierProvider =
+    NotifierProvider<ActiveAdTierNotifier, AdTrafficTier>(
+  ActiveAdTierNotifier.new,
+);
+
+/// Bridging Service: Listens to Aura Engine -> Updates active AdTrafficTier strategy
 class MagmaBridgeService {
   final Ref _ref;
+  StreamSubscription<dynamic>? _subscription;
 
   MagmaBridgeService(this._ref);
 
   void initialize() {
-    debugPrint("[MagmaBridge] Initializing Bridge Service...");
+    debugPrint('[MagmaBridge] Initializing Bridge Service...');
+    _subscription?.cancel();
     final engine = _ref.read(auraMasterEngineProvider);
 
-    engine.onAdStrategyChanged.listen((pyroTier) {
+    _subscription = engine.onAdStrategyChanged.listen((pyroTier) {
       _handleStrategyUpdate(pyroTier);
     });
   }
 
-  void _handleStrategyUpdate(AdTrafficTier pyroTier) {
-    magma.AdTrafficTier magmaTier;
+  void dispose() {
+    _subscription?.cancel();
+    _subscription = null;
+  }
 
-    switch (pyroTier) {
-      case AdTrafficTier.tier1:
-        magmaTier = magma.AdTrafficTier.tier1;
-        break;
-      case AdTrafficTier.tier2:
-        magmaTier = magma.AdTrafficTier.tier2;
-        break;
-      case AdTrafficTier.tier3:
-        magmaTier = magma.AdTrafficTier.tier3;
-        break;
-      case AdTrafficTier.tier4:
-        magmaTier = magma.AdTrafficTier.tier4;
-        break;
-      case AdTrafficTier.tier5:
-        magmaTier = magma.AdTrafficTier.tier5;
-        break;
-      case AdTrafficTier.none:
-        magmaTier = magma.AdTrafficTier.none;
-        break;
-    }
+  void _handleStrategyUpdate(Object? pyroTier) {
+    final targetTier = _mapToAdsTier(pyroTier);
 
     debugPrint(
-        "[MagmaBridge] Strategy Updated: $magmaTier (Source: AuraMasterEngine)");
-    _ref.read(magma.magmaProvider.notifier).setStrategy(magmaTier);
+      '[MagmaBridge] Strategy Updated: $targetTier (Source: AuraMasterEngine)',
+    );
+    _ref.read(activeAdTierProvider.notifier).setTier(targetTier);
+  }
+
+  AdTrafficTier _mapToAdsTier(Object? pyroTier) {
+    if (pyroTier is AdTrafficTier) return pyroTier;
+
+    final name = pyroTier is Enum
+        ? pyroTier.name
+        : pyroTier?.toString().split('.').last;
+
+    return AdTrafficTier.values.firstWhere(
+      (tier) => tier.name == name,
+      orElse: () => AdTrafficTier.none,
+    );
   }
 }
 
-final magmaBridgeServiceProvider = Provider((ref) => MagmaBridgeService(ref));
+final magmaBridgeServiceProvider = Provider((ref) {
+  final service = MagmaBridgeService(ref);
+  ref.onDispose(service.dispose);
+  return service;
+});

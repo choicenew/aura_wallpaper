@@ -40,7 +40,12 @@ class IsarFeedCacheRepository {
         .map((e) {
           try {
             final map = jsonDecode(e.json);
-            return WallpaperEntity.fromJson(map);
+            if (map is Map) {
+              return WallpaperEntityCodec.fromJson(
+                Map<String, dynamic>.from(map),
+              );
+            }
+            return null;
           } catch (e) {
             return null;
           }

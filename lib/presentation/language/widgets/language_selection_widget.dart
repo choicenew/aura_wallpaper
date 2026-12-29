@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import '../provider/language_provider.dart';
 import 'package:world_flags/world_flags.dart';
 import '../../../../generated/app_localizations.dart';
-import 'package:magma_ads_package/magma.dart'; // TODO: Re-enable ads when ready
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 
 class LanguageSelectionWidget extends StatelessWidget {
   final List<Map<String, dynamic>> supportedLocales;
   final Locale currentLocale;
-  final LocaleNotifier localeNotifier; // Riverpod �?Notifier
+  final LocaleNotifier localeNotifier; // Riverpod Notifier
   final bool showCurrentLanguage;
   final bool showSelectionList;
   final bool showAds;
@@ -31,13 +32,13 @@ class LanguageSelectionWidget extends StatelessWidget {
           const SizedBox(height: 16)
         ],
         if (showAds) ...[
-          const MagmaBanner(),
+          const AdsBanner(),
           const SizedBox(height: 16),
         ],
         if (showSelectionList) _buildLanguageSelectionCard(context),
         if (showAds) ...[
           const SizedBox(height: 16),
-          const MagmaNative(style: NativeStyle.medium),
+          const AdsNative(style: NativeStyle.medium),
         ]
       ],
     );
@@ -60,7 +61,7 @@ class LanguageSelectionWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.currentLanguage,
+              AppLocalizations.of(context).currentLanguage,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -103,7 +104,7 @@ class LanguageSelectionWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.selectLanguage,
+              AppLocalizations.of(context).selectLanguage,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -126,7 +127,7 @@ class LanguageSelectionWidget extends StatelessWidget {
                     isSelected,
                     () {
                       if (!isSelected) {
-                        // 使用 Riverpod �?Notifier 更新语言
+                        // 使用 Riverpod �?Notifier 更新语言
                         localeNotifier.updateLocale(language['code']);
                       }
                     },

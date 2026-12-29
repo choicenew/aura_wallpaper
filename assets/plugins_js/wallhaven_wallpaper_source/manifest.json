@@ -1,0 +1,21 @@
+{
+  "id": "org.pyromagma.wallpaper.wallhaven",
+  "name": "Wallhaven HD Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "version": "1.0.0",
+  "entry": "source.js",
+  "description": "全球最大二次元与风景高清壁纸库 Wallhaven 衍生插件",
+  "author": "PyroMagma Team",
+  "homepage": "https://wallhaven.cc",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "db79378b011c3b7cb9ef52e0a5f9ef6b7c2f6027ff813102dbcde2000cd42333",
+  "capabilities": [
+    "search",
+    "explore",
+    "detail",
+    "config"
+  ],
+  "migratedFrom": "hetu"
+}

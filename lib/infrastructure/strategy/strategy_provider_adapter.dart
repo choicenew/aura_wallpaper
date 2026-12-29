@@ -4,17 +4,17 @@ import 'services/strategy_service.dart';
 
 part 'strategy_provider_adapter.g.dart';
 
-/// 策略提供者适配�?
-/// 使用 Riverpod 3 代码生成，自动创�?Provider
+/// 策略提供者适配�?
+/// 使用 Riverpod 3 代码生成，自动创�?Provider
 ///
-/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
+/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
 @riverpod
 IStrategyProvider strategyProvider(Ref ref) {
   final strategyService = ref.watch(strategyServiceProvider);
   return _StrategyProviderAdapter(strategyService);
 }
 
-/// 内部适配器实�?
+/// 内部适配器实�?
 class _StrategyProviderAdapter implements IStrategyProvider {
   final StrategyService _strategyService;
 

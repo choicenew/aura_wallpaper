@@ -40,7 +40,7 @@ dependencies:
   firebase_analytics: any
   firebase_remote_config: ^7.2.0
   firebase_messaging: any
-  google_mobile_ads: ^5.3.1
+  google_mobile_ads: ^9.1.0
   freezed_annotation: ^3.1.0
   archive: ^4.0.9
   path: ^1.9.1
@@ -53,10 +53,15 @@ dependencies:
   sensors_plus: ^7.0.0
   app_usage: ^4.0.1
   world_flags: ^2.9.1
+  url_launcher: ^6.3.1
 
   # Pyro Packages (from ../packages)
   pyro_wallpaper_models:
     path: ../packages/wallpaper/pyro_wallpaper_models
+  pyro_wallpaper_contracts:
+    path: ../packages/wallpaper/pyro_wallpaper_contracts
+  pyro_wallpaper_platform:
+    path: ../packages/wallpaper/pyro_wallpaper_platform
   pyro_media_models:
     path: ../packages/media/pyro_media_models
   pyro_central_database_protocol:
@@ -67,22 +72,40 @@ dependencies:
     path: ../packages/source/pyro_js_plugin_core
   pyro_source_js:
     path: ../packages/source/pyro_source_js
+  pyro_purchase_protocol:
+    path: ../packages/commercial/pyro_purchase_protocol
   pyro_purchase_core:
     path: ../packages/commercial/pyro_purchase_core
+  pyro_purchase_ui:
+    path: ../packages/commercial/pyro_purchase_ui
+  pyro_ads_protocol:
+    path: ../packages/commercial/pyro_ads_protocol
   pyro_ads_hub:
     path: ../packages/commercial/pyro_ads_hub
+  pyro_house_ads:
+    path: ../packages/commercial/pyro_house_ads
+  pyro_config_protocol:
+    path: ../packages/config/pyro_config_protocol
   pyro_config_local:
     path: ../packages/config/pyro_config_local
   pyro_config_remote:
     path: ../packages/config/pyro_config_remote
-  pyro_sync_hub:
-    path: ../packages/sync/pyro_sync_hub
   pyro_sync_protocol:
     path: ../packages/sync/pyro_sync_protocol
+  pyro_sync_hub:
+    path: ../packages/sync/pyro_sync_hub
+  pyro_sync_ui:
+    path: ../packages/sync/pyro_sync_ui
   pyro_api_translate:
     path: ../packages/translation/pyro_api_translate
+  pyro_algorithm_protocol:
+    path: ../packages/algorithms/pyro_algorithm_protocol
   pyro_algorithm_recommend:
     path: ../packages/algorithms/pyro_algorithm_recommend
+  pyro_algorithm_risk:
+    path: ../packages/algorithms/pyro_algorithm_risk
+  pyro_algorithm_behavior:
+    path: ../packages/algorithms/pyro_algorithm_behavior
   pyro_atmosphere_protocol:
     path: ../packages/atmosphere/pyro_atmosphere_protocol
 
@@ -109,3 +132,11 @@ flutter:
     - assets/scripts/strategies/smart_strategy/src/
     - assets/templates/
     - assets/templates/strategy_folder_template/
+    - assets/plugins_js/artstation_wallpaper_source/
+    - assets/plugins_js/bing_wallpaper_source/
+    - assets/plugins_js/deviantart_wallpaper_source/
+    - assets/plugins_js/pexels_wallpaper_source/
+    - assets/plugins_js/pixabay_wallpaper_source/
+    - assets/plugins_js/pixiv_wallpaper_source/
+    - assets/plugins_js/unsplash_wallpaper_source/
+    - assets/plugins_js/wallhaven_wallpaper_source/

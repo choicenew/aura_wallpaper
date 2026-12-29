@@ -10,12 +10,12 @@ part of 'plugin_manager.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(pluginManager)
-const pluginManagerProvider = PluginManagerProvider._();
+final pluginManagerProvider = PluginManagerProvider._();
 
 final class PluginManagerProvider
     extends $FunctionalProvider<PluginManager, PluginManager, PluginManager>
     with $Provider<PluginManager> {
-  const PluginManagerProvider._()
+  PluginManagerProvider._()
       : super(
           from: null,
           argument: null,
@@ -48,4 +48,4 @@ final class PluginManagerProvider
   }
 }
 
-String _$pluginManagerHash() => r'7a2aac004731668364305b23c4531e6407fbe184';
+String _$pluginManagerHash() => r'7c338b2ad330808694b043f6e152816e550765bb';

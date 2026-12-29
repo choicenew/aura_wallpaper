@@ -4,11 +4,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 
-/// 清除插件缓存并重�?Bootstrap
+/// 清除插件缓存并重�?Bootstrap
 ///
-/// 使用方法�?
-/// 1. �?main.dart �?main() 函数中调用这个函�?
-/// 2. 运行应用一�?
+/// 使用方法�?
+/// 1. �?main.dart �?main() 函数中调用这个函�?
+/// 2. 运行应用一�?
 /// 3. 注释掉调用，重新运行
 Future<void> clearPluginCacheAndReset() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,10 +23,10 @@ Future<void> clearPluginCacheAndReset() async {
 
     for (final key in bootstrapKeys) {
       await prefs.remove(key);
-      print('�?[ClearCache] Removed SharedPreference key: $key');
+      print('�?[ClearCache] Removed SharedPreference key: $key');
     }
 
-    // 2. 删除插件目录下的所有文�?
+    // 2. 删除插件目录下的所有文�?
     final dir = await getApplicationDocumentsDirectory();
     final pluginDir = Directory(p.join(dir.path, 'plugins'));
 
@@ -37,17 +37,17 @@ Future<void> clearPluginCacheAndReset() async {
       for (final file in files) {
         if (file is File && file.path.endsWith('.ht')) {
           await file.delete();
-          print('🗑�? [ClearCache] Deleted: ${p.basename(file.path)}');
+          print('🗑�? [ClearCache] Deleted: ${p.basename(file.path)}');
         }
       }
     } else {
       print('⚠️  [ClearCache] Plugin directory does not exist yet');
     }
 
-    print('�?[ClearCache] Cache cleanup complete!');
+    print('�?[ClearCache] Cache cleanup complete!');
     print('📝 [ClearCache] Next app restart will re-copy plugins from assets');
   } catch (e, stack) {
-    print('�?[ClearCache] Error during cleanup: $e');
+    print('�?[ClearCache] Error during cleanup: $e');
     print(stack);
   }
 }

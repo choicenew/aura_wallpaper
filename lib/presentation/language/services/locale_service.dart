@@ -1,5 +1,5 @@
 import '../../../domain/entities/locale_config.dart';
-import 'package:config_package/config_package.dart';
+import 'package:pyro_config_local/pyro_config_local.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class LocaleService {

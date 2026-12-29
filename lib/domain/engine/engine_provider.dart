@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'aura_master_engine.dart';
 import 'algorithm_types.dart';
@@ -85,7 +86,7 @@ class HistoryServiceAdapter implements IHistoryService {
     try {
       return await _cacheRepo.getRecent(100);
     } catch (e) {
-      print("[HistoryService] Failed to load memories: $e");
+      debugPrint("[HistoryService] Failed to load memories: $e");
       return [];
     }
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-// 辅助组件：标�?
+// 辅助组件：标�?
 class SectionTitle extends StatelessWidget {
   final String text;
   final Color color;
@@ -14,7 +14,7 @@ class SectionTitle extends StatelessWidget {
       );
 }
 
-// 辅助组件：信息卡�?
+// 辅助组件：信息卡�?
 Widget buildInfoCard(BuildContext context, String text, IconData icon) {
   final colorScheme = Theme.of(context).colorScheme;
   return Container(
@@ -35,7 +35,7 @@ Widget buildInfoCard(BuildContext context, String text, IconData icon) {
   );
 }
 
-// 辅助组件：开�?
+// 辅助组件：开�?
 class ThemeSwitchTile extends StatelessWidget {
   final String title, subtitle;
   final bool value;
@@ -68,7 +68,7 @@ class ThemeSwitchTile extends StatelessWidget {
   }
 }
 
-// 辅助组件：下拉菜�?
+// 辅助组件：下拉菜�?
 class ThemeDropdownTile extends StatelessWidget {
   final String label;
   final String value;

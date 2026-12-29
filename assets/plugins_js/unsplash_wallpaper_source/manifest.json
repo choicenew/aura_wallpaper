@@ -1,0 +1,24 @@
+{
+  "id": "org.pyromagma.wallpaper.unsplash",
+  "name": "Unsplash Wallpaper Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "isNsfw": false,
+  "riskLevel": "safe",
+  "baseUrl": "https://api.unsplash.com",
+  "version": "1.0.0",
+  "entry": "source.js",
+  "description": "Unsplash 高清壁纸数据源",
+  "author": "PyroMagma Team",
+  "homepage": "https://unsplash.com",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "662451c222fad8cf628f0d6515dc4f5201ed8519bebda72a02d05cbcaa513746",
+  "capabilities": [
+    "search",
+    "explore",
+    "detail",
+    "config"
+  ],
+  "migratedFrom": "hetu"
+}

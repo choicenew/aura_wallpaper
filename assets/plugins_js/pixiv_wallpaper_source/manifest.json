@@ -1,0 +1,20 @@
+{
+  "id": "community.source.pixiv_sf",
+  "name": "Pixiv App Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "version": "3.0.7",
+  "entry": "source.js",
+  "description": "Pixiv App API Source",
+  "author": "Community",
+  "homepage": "https://www.pixiv.net",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "6756b906ca2283ceb0b9152519bc19c6e869d3b9e9f2a6aea0f53d50e90bc1ff",
+  "capabilities": [
+    "search",
+    "config",
+    "login"
+  ],
+  "migratedFrom": "hetu"
+}

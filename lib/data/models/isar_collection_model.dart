@@ -24,7 +24,7 @@ class IsarCollectionModel {
       ..createdAt = entity.createdAt
       ..coverUrl = entity.coverUrl
       ..wallpaperUrls = entity.wallpaperUrls
-      ..isAutoChangeSource = entity.isAutoChangeSource;
+      ..isAutoChangeSource = false;
   }
 
   CollectionEntity toEntity() {
@@ -34,7 +34,6 @@ class IsarCollectionModel {
       createdAt: createdAt,
       coverUrl: coverUrl,
       wallpaperUrls: wallpaperUrls,
-      isAutoChangeSource: isAutoChangeSource,
     );
   }
 }

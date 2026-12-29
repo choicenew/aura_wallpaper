@@ -1,0 +1,21 @@
+{
+  "id": "community.source.artstation",
+  "name": "ArtStation Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "version": "1.0.16",
+  "entry": "source.js",
+  "description": "ArtStation artwork source",
+  "author": "Community",
+  "homepage": "https://www.artstation.com",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "1e44e39a547b6157599c06cc18108df19732eabcb8f9d8f947f1d64a9ede21e2",
+  "capabilities": [
+    "search",
+    "detail",
+    "config",
+    "login"
+  ],
+  "migratedFrom": "hetu"
+}

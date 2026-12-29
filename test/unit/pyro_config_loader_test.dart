@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
 import 'package:aura_wallpaper/data/services/pyro_config_loader.dart';
-import 'package:pyro_engine/pyro_engine.dart';
+import 'package:aura_wallpaper/domain/engine/algorithm_types.dart';
 import 'dart:convert';
 
 // Annotate to generate mock

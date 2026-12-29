@@ -1,54 +1,80 @@
+import 'dart:async';
 import 'dart:convert';
-import 'package:cloud_sync_package/interfaces/cloud_sync_database.dart';
+import 'package:pyro_sync_protocol/pyro_sync_protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class SharedPrefsCloudSyncAdapter implements CloudSyncDatabase {
+/// SharedPreferences local config adapter implementing [SyncDataAdapter].
+class SharedPrefsCloudSyncAdapter
+    implements SyncDataAdapter<Map<String, dynamic>> {
   final List<String> keys;
+  final StreamController<Map<String, dynamic>> _changesController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   SharedPrefsCloudSyncAdapter({
     this.keys = const ['user_config'],
   });
 
   @override
-  Future<List<List<Map<String, dynamic>>>> exportJson() async {
-    // Legacy support common in the package
-    final result = await exportAllTables();
-    return result.values.toList();
-  }
+  SyncModuleToken get moduleToken =>
+      const SyncModuleToken('shared_prefs_config');
 
   @override
-  Future<void> importJson(List<List<Map<String, dynamic>>> collections) async {
-    // Map back to our keys if possible, but importTables is preferred
-    if (collections.isNotEmpty) {
-      final data = <String, List<Map<String, dynamic>>>{};
-      for (var i = 0; i < collections.length && i < keys.length; i++) {
-        data[keys[i]] = collections[i];
+  String get moduleId => moduleToken.id;
+
+  @override
+  String get providerId => moduleId;
+
+  @override
+  Future<List<Map<String, dynamic>>> readAll() async {
+    final tables = await exportAllTables();
+    final items = <Map<String, dynamic>>[];
+    for (final entry in tables.entries) {
+      for (final row in entry.value) {
+        items.add(<String, dynamic>{
+          '_key': entry.key,
+          ...row,
+        });
       }
-      await importTables(data);
     }
+    return items;
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getAllRules() async {
-    return [];
+  Future<void> overwriteAll(List<dynamic> items) async {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final raw in items) {
+      if (raw is! Map) continue;
+      final map = Map<String, dynamic>.from(raw);
+      final key = map.remove('_key') as String?;
+      if (key != null && keys.contains(key)) {
+        grouped.putIfAbsent(key, () => <Map<String, dynamic>>[]).add(map);
+      }
+    }
+    await importTables(grouped, clearBeforeInsert: true);
   }
 
   @override
-  Future<void> clearRules() async {}
+  Stream<Map<String, dynamic>> watchChanges() => _changesController.stream;
 
   @override
-  Future<void> putRules(List<Map<String, dynamic>> rules) async {}
+  Future<void> upsert(Map<String, dynamic> item) async {
+    final map = Map<String, dynamic>.from(item);
+    final key = map.remove('_key') as String?;
+    if (key == null || !keys.contains(key)) return;
+
+    await importTables({
+      key: [map],
+    }, clearBeforeInsert: false);
+  }
 
   @override
-  Future<void> customStatement(String statement) async {}
+  Map<String, dynamic> toJson(Map<String, dynamic> item) =>
+      Map<String, dynamic>.from(item);
 
   @override
-  Future<void> createDatabaseSnapshot(String destinationPath) async {}
+  Map<String, dynamic> fromJson(Map<String, dynamic> json) =>
+      Map<String, dynamic>.from(json);
 
-  @override
-  Future<void> restoreDatabaseSnapshot(String sourcePath) async {}
-
-  @override
   Future<Map<String, List<Map<String, dynamic>>>> exportAllTables({
     List<String>? includeTables,
     List<String>? excludeTables,
@@ -67,15 +93,13 @@ class SharedPrefsCloudSyncAdapter implements CloudSyncDatabase {
           if (decoded is Map<String, dynamic>) {
             map[key] = [decoded];
           } else {
-            // If it's just a string or other, wrap it
             map[key] = [
-              {'value': decoded}
+              {'value': decoded},
             ];
           }
-        } catch (e) {
-          // If not JSON, save as raw value map
+        } catch (_) {
           map[key] = [
-            {'value': value}
+            {'value': value},
           ];
         }
       }
@@ -83,7 +107,6 @@ class SharedPrefsCloudSyncAdapter implements CloudSyncDatabase {
     return map;
   }
 
-  @override
   Future<void> importTables(
     Map<String, List<Map<String, dynamic>>> data, {
     bool clearBeforeInsert = true,
@@ -98,12 +121,19 @@ class SharedPrefsCloudSyncAdapter implements CloudSyncDatabase {
             final val = first['value'];
             if (val is String) {
               await prefs.setString(key, val);
+            } else {
+              await prefs.setString(key, jsonEncode(val));
             }
           } else {
             await prefs.setString(key, jsonEncode(first));
           }
+          _changesController.add(<String, dynamic>{
+            '_key': key,
+            ...first,
+          });
         } else if (clearBeforeInsert) {
           await prefs.remove(key);
+          _changesController.add(<String, dynamic>{'_key': key});
         }
       }
     }

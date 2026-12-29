@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Colors; // 🆕 引入 Colors
+import 'package:flutter/material.dart' show Colors;
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'shield_detector.dart';
 
 part 'webview_service.g.dart';
@@ -28,7 +28,7 @@ class CookieBrowser extends InAppBrowser {
   }
 }
 
-/// 🆕 专门用于人工过盾交互的浏览器
+/// Interactive browser for manual challenge bypass.
 class ChallengeBrowser extends InAppBrowser {
   final Completer<bool> _completer;
   ChallengeBrowser(this._completer);
@@ -49,7 +49,7 @@ class WebViewService {
   String? get userAgent => _userAgent;
 
   void _addLog(String message) {
-    debugPrint('🌐 [WebViewService] $message');
+    debugPrint('[WebViewService] $message');
   }
 
   Future<void> initialize() async {
@@ -62,9 +62,9 @@ class WebViewService {
         'Mozilla/5.0 (Linux; Android 14; SM-S928B/DS) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36';
     try {
       ua = await InAppWebViewController.getDefaultUserAgent();
-      _addLog('📱 Device Agent: $ua');
+      _addLog('Device Agent: $ua');
     } catch (e) {
-      _addLog('⚠️ Failed to get device agent, using default: $e');
+      _addLog('Failed to get device agent, using default: $e');
     }
     _userAgent = ua;
 
@@ -100,26 +100,29 @@ class WebViewService {
       Map<String, String>? headers,
       bool allowNavigation = false}) async {
     await _initCompleter.future;
-    if (_webViewController == null) throw Exception('WebView控制器未初始�?);
+    if (_webViewController == null) {
+      throw Exception('WebView controller is not initialized');
+    }
 
     final completer = Completer<String>();
-    const maxAttempts = 180; // 90秒超�?
+    const maxAttempts = 180; // 90s timeout
     int attempts = 0;
 
-    _addLog('🚀 Loading URL: $url');
+    _addLog('Loading URL: $url');
     await _webViewController!
         .loadUrl(urlRequest: URLRequest(url: WebUri(url), headers: headers));
 
-    // 优化：采用动态链�?Timer 替代无脑 Timer.periodic(500ms)，防高频 IPC 重叠触发打满 CPU
+    // Use a chained Timer instead of Timer.periodic to prevent overlapping IPC calls
     Timer? pollTimer;
+    late final void Function() checkStatus;
     void scheduleNextPoll(Duration delay) {
       pollTimer?.cancel();
       if (!completer.isCompleted) {
-        pollTimer = Timer(delay, () => checkStatus());
+        pollTimer = Timer(delay, checkStatus);
       }
     }
 
-    void checkStatus() async {
+    checkStatus = () async {
       if (completer.isCompleted) {
         pollTimer?.cancel();
         return;
@@ -127,23 +130,24 @@ class WebViewService {
 
       attempts++;
       try {
-        // 1. 使用 ShieldDetector 的解耦规则探�?Cloudflare 盾牌
+        // 1. Check Cloudflare challenge via ShieldDetector
         final isCFChallenge = await _webViewController!
             .evaluateJavascript(source: ShieldDetector.cfDetectionScript);
 
         if (isCFChallenge == true) {
           if (attempts % 5 == 0) {
-            _addLog('🛡�?Cloudflare challenge detected, waiting for bypass...');
+            _addLog('Cloudflare challenge detected, waiting for bypass...');
           }
           if (attempts < maxAttempts) {
             scheduleNextPoll(const Duration(milliseconds: 1500));
           } else if (!completer.isCompleted) {
-            completer.completeError(TimeoutException('Cloudflare bypass timed out'));
+            completer
+                .completeError(TimeoutException('Cloudflare bypass timed out'));
           }
           return;
         }
 
-        // 2. 正常状态检�?
+        // 2. Check page readiness
         bool isReady = false;
         if (waitFor != null && waitFor.isNotEmpty) {
           final result = await _webViewController!.evaluateJavascript(
@@ -162,9 +166,9 @@ class WebViewService {
           if (!completer.isCompleted) {
             completer.complete(html?.toString() ?? "");
           }
-          _addLog(isReady ? '�?Content ready!' : '⚠️ Timeout reached.');
+          _addLog(isReady ? 'Content ready!' : 'Timeout reached.');
         } else {
-          // 动态智能调节下一次检测间�?(1200ms)，大幅释�?CPU 资源
+          // Adaptive next poll interval (1200ms) to reduce CPU usage
           scheduleNextPoll(const Duration(milliseconds: 1200));
         }
       } catch (e) {
@@ -175,13 +179,10 @@ class WebViewService {
           scheduleNextPoll(const Duration(milliseconds: 1500));
         }
       }
-    }
+    };
 
-    // 首次检测延�?600ms 启动
+    // Initial check after 600ms delay
     scheduleNextPoll(const Duration(milliseconds: 600));
-        }
-      }
-    });
 
     return completer.future;
   }
@@ -205,7 +206,6 @@ class WebViewService {
 
   Future<void> setCookie(Cookie cookie, {WebUri? url}) async {
     final cookieManager = CookieManager.instance();
-    // 如果未提�?URL，则尝试根据 domain 构造一�?WebUri 用于 CookieManager 存储
     final effectiveUrl = url ??
         WebUri(
             "https://${cookie.domain?.replaceAll(RegExp(r'^\.'), '') ?? 'localhost'}${cookie.path ?? '/'}");
@@ -225,7 +225,7 @@ class WebViewService {
 
   // --- CookieDelegate Implementation Assistants ---
 
-  /// 从系�?CookieManager 获取指定 URL 的分号分�?Cookie 字符�?
+  /// Returns semicolon-separated cookies for [url] from CookieManager.
   Future<String?> getCookies(String url) async {
     try {
       final cookieManager = CookieManager.instance();
@@ -233,17 +233,16 @@ class WebViewService {
       if (cookies.isEmpty) return null;
       return cookies.map((c) => "${c.name}=${c.value}").join("; ");
     } catch (e) {
-      _addLog('�?Error getting cookies for $url: $e');
+      _addLog('Error getting cookies for $url: $e');
       return null;
     }
   }
 
-  /// �?Dio 拦截到的 Set-Cookie 列表写回系统 CookieManager
+  /// Writes Set-Cookie headers intercepted from Dio back to CookieManager.
   Future<void> setCookies(String url, List<String> cookies) async {
     try {
       final uri = WebUri(url);
       for (var cookieStr in cookies) {
-        // 解析 Set-Cookie 头部 (简单解析，主要用于同步核心 token)
         final parts = cookieStr.split(';').map((it) => it.trim()).toList();
         if (parts.isEmpty) continue;
 
@@ -253,21 +252,20 @@ class WebViewService {
         final name = firstPart[0];
         final value = firstPart.sublist(1).join('=');
 
-        // 构建基本�?Cookie 对象并存入系�?
         await setCookie(
           Cookie(name: name, value: value),
           url: uri,
         );
-        _addLog('📥 Synced cookie back to system: $name');
+        _addLog('Synced cookie back to system: $name');
       }
     } catch (e) {
-      _addLog('�?Error setting cookies for $url: $e');
+      _addLog('Error setting cookies for $url: $e');
     }
   }
 
-  /// 弹出人工过盾界面
+  /// Opens an interactive browser for manual challenge bypass.
   Future<bool> solveChallenge(String url) async {
-    _addLog('🛡�?Requesting manual bypass for: $url');
+    _addLog('Requesting manual bypass for: $url');
     final completer = Completer<bool>();
     final browser = ChallengeBrowser(completer);
     await browser.openUrlRequest(

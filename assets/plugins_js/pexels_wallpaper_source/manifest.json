@@ -1,0 +1,23 @@
+{
+  "id": "org.pyromagma.wallpaper.pexels",
+  "name": "Pexels Wallpaper Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "isNsfw": false,
+  "riskLevel": "safe",
+  "baseUrl": "https://api.pexels.com/v1",
+  "version": "1.0.2",
+  "entry": "source.js",
+  "description": "Free stock photos and curated high-resolution wallpapers from Pexels",
+  "author": "PyroMagma Team",
+  "homepage": "https://www.pexels.com",
+  "schemaVersion": "1.0.0",
+  "capabilities": [
+    "search",
+    "explore",
+    "detail",
+    "config"
+  ],
+  "migratedFrom": "hetu"
+}

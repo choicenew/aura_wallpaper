@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'interaction_flow.dart';
@@ -9,22 +9,21 @@ part of 'interaction_flow.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
 /// @nodoc
 mixin _$InteractionFlow {
   String get flowId;
-  DateTime get timestamp; // --- Source Context (Cause) ---
+  DateTime get timestamp;
   String get sourceWallpaperId;
-  String get sourceProviderId; // e.g., 'artstation', 'pixiv'
+  String get sourceProviderId;
   List<String> get sourceTags;
-  String? get sourceAuthorName; // --- Action (Intent) ---
-  InteractionIntent get intent; // --- Target Context (Effect) ---
-// If navigating to author page
-  String? get targetAuthorName; // If navigating to collection or other entity
-  String? get targetEntityId; // --- Metrics (Outcome) ---
-// These might be updated later if the flow leads to a conversion
+  String? get sourceAuthorName;
+  InteractionIntent get intent;
+  String? get targetAuthorName;
+  String? get targetEntityId;
   bool get isFollowedAuthor;
   bool get isDownloaded;
   int get viewDurationMillis;
@@ -42,53 +41,60 @@ mixin _$InteractionFlow {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as InteractionFlow;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is InteractionFlow &&
-            (identical(other.flowId, flowId) || other.flowId == flowId) &&
-            (identical(other.timestamp, timestamp) ||
-                other.timestamp == timestamp) &&
-            (identical(other.sourceWallpaperId, sourceWallpaperId) ||
-                other.sourceWallpaperId == sourceWallpaperId) &&
-            (identical(other.sourceProviderId, sourceProviderId) ||
-                other.sourceProviderId == sourceProviderId) &&
+            (identical(other.flowId, _this.flowId) ||
+                other.flowId == _this.flowId) &&
+            (identical(other.timestamp, _this.timestamp) ||
+                other.timestamp == _this.timestamp) &&
+            (identical(other.sourceWallpaperId, _this.sourceWallpaperId) ||
+                other.sourceWallpaperId == _this.sourceWallpaperId) &&
+            (identical(other.sourceProviderId, _this.sourceProviderId) ||
+                other.sourceProviderId == _this.sourceProviderId) &&
             const DeepCollectionEquality()
-                .equals(other.sourceTags, sourceTags) &&
-            (identical(other.sourceAuthorName, sourceAuthorName) ||
-                other.sourceAuthorName == sourceAuthorName) &&
-            (identical(other.intent, intent) || other.intent == intent) &&
-            (identical(other.targetAuthorName, targetAuthorName) ||
-                other.targetAuthorName == targetAuthorName) &&
-            (identical(other.targetEntityId, targetEntityId) ||
-                other.targetEntityId == targetEntityId) &&
-            (identical(other.isFollowedAuthor, isFollowedAuthor) ||
-                other.isFollowedAuthor == isFollowedAuthor) &&
-            (identical(other.isDownloaded, isDownloaded) ||
-                other.isDownloaded == isDownloaded) &&
-            (identical(other.viewDurationMillis, viewDurationMillis) ||
-                other.viewDurationMillis == viewDurationMillis));
+                .equals(other.sourceTags, _this.sourceTags) &&
+            (identical(other.sourceAuthorName, _this.sourceAuthorName) ||
+                other.sourceAuthorName == _this.sourceAuthorName) &&
+            (identical(other.intent, _this.intent) ||
+                other.intent == _this.intent) &&
+            (identical(other.targetAuthorName, _this.targetAuthorName) ||
+                other.targetAuthorName == _this.targetAuthorName) &&
+            (identical(other.targetEntityId, _this.targetEntityId) ||
+                other.targetEntityId == _this.targetEntityId) &&
+            (identical(other.isFollowedAuthor, _this.isFollowedAuthor) ||
+                other.isFollowedAuthor == _this.isFollowedAuthor) &&
+            (identical(other.isDownloaded, _this.isDownloaded) ||
+                other.isDownloaded == _this.isDownloaded) &&
+            (identical(other.viewDurationMillis, _this.viewDurationMillis) ||
+                other.viewDurationMillis == _this.viewDurationMillis));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      flowId,
-      timestamp,
-      sourceWallpaperId,
-      sourceProviderId,
-      const DeepCollectionEquality().hash(sourceTags),
-      sourceAuthorName,
-      intent,
-      targetAuthorName,
-      targetEntityId,
-      isFollowedAuthor,
-      isDownloaded,
-      viewDurationMillis);
+  int get hashCode {
+    final _this = this as InteractionFlow;
+    return Object.hash(
+        runtimeType,
+        _this.flowId,
+        _this.timestamp,
+        _this.sourceWallpaperId,
+        _this.sourceProviderId,
+        const DeepCollectionEquality().hash(_this.sourceTags),
+        _this.sourceAuthorName,
+        _this.intent,
+        _this.targetAuthorName,
+        _this.targetEntityId,
+        _this.isFollowedAuthor,
+        _this.isDownloaded,
+        _this.viewDurationMillis);
+  }
 
   @override
   String toString() {
-    return 'InteractionFlow(flowId: $flowId, timestamp: $timestamp, sourceWallpaperId: $sourceWallpaperId, sourceProviderId: $sourceProviderId, sourceTags: $sourceTags, sourceAuthorName: $sourceAuthorName, intent: $intent, targetAuthorName: $targetAuthorName, targetEntityId: $targetEntityId, isFollowedAuthor: $isFollowedAuthor, isDownloaded: $isDownloaded, viewDurationMillis: $viewDurationMillis)';
+    final _this = this as InteractionFlow;
+    return 'InteractionFlow(flowId: ${_this.flowId}, timestamp: ${_this.timestamp}, sourceWallpaperId: ${_this.sourceWallpaperId}, sourceProviderId: ${_this.sourceProviderId}, sourceTags: ${_this.sourceTags}, sourceAuthorName: ${_this.sourceAuthorName}, intent: ${_this.intent}, targetAuthorName: ${_this.targetAuthorName}, targetEntityId: ${_this.targetEntityId}, isFollowedAuthor: ${_this.isFollowedAuthor}, isDownloaded: ${_this.isDownloaded}, viewDurationMillis: ${_this.viewDurationMillis})';
   }
 }
 
@@ -139,7 +145,7 @@ class _$InteractionFlowCopyWithImpl<$Res>
     Object? isDownloaded = null,
     Object? viewDurationMillis = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(InteractionFlow(
       flowId: null == flowId
           ? _self.flowId
           : flowId // ignore: cast_nullable_to_non_nullable
@@ -432,7 +438,7 @@ class _InteractionFlow implements InteractionFlow {
       required this.timestamp,
       required this.sourceWallpaperId,
       required this.sourceProviderId,
-      final List<String> sourceTags = const [],
+      List<String> sourceTags = const [],
       this.sourceAuthorName,
       required this.intent,
       this.targetAuthorName,
@@ -448,14 +454,11 @@ class _InteractionFlow implements InteractionFlow {
   final String flowId;
   @override
   final DateTime timestamp;
-// --- Source Context (Cause) ---
   @override
   final String sourceWallpaperId;
   @override
   final String sourceProviderId;
-// e.g., 'artstation', 'pixiv'
   final List<String> _sourceTags;
-// e.g., 'artstation', 'pixiv'
   @override
   @JsonKey()
   List<String> get sourceTags {
@@ -466,18 +469,12 @@ class _InteractionFlow implements InteractionFlow {
 
   @override
   final String? sourceAuthorName;
-// --- Action (Intent) ---
   @override
   final InteractionIntent intent;
-// --- Target Context (Effect) ---
-// If navigating to author page
   @override
   final String? targetAuthorName;
-// If navigating to collection or other entity
   @override
   final String? targetEntityId;
-// --- Metrics (Outcome) ---
-// These might be updated later if the flow leads to a conversion
   @override
   @JsonKey()
   final bool isFollowedAuthor;
@@ -516,7 +513,7 @@ class _InteractionFlow implements InteractionFlow {
             (identical(other.sourceProviderId, sourceProviderId) ||
                 other.sourceProviderId == sourceProviderId) &&
             const DeepCollectionEquality()
-                .equals(other._sourceTags, _sourceTags) &&
+                .equals(other.sourceTags, _sourceTags) &&
             (identical(other.sourceAuthorName, sourceAuthorName) ||
                 other.sourceAuthorName == sourceAuthorName) &&
             (identical(other.intent, intent) || other.intent == intent) &&
@@ -534,20 +531,22 @@ class _InteractionFlow implements InteractionFlow {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      flowId,
-      timestamp,
-      sourceWallpaperId,
-      sourceProviderId,
-      const DeepCollectionEquality().hash(_sourceTags),
-      sourceAuthorName,
-      intent,
-      targetAuthorName,
-      targetEntityId,
-      isFollowedAuthor,
-      isDownloaded,
-      viewDurationMillis);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        flowId,
+        timestamp,
+        sourceWallpaperId,
+        sourceProviderId,
+        const DeepCollectionEquality().hash(_sourceTags),
+        sourceAuthorName,
+        intent,
+        targetAuthorName,
+        targetEntityId,
+        isFollowedAuthor,
+        isDownloaded,
+        viewDurationMillis);
+  }
 
   @override
   String toString() {

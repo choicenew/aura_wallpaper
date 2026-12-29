@@ -1,4 +1,4 @@
-import 'package:pyro_engine/pyro_engine.dart';
+import 'package:pyro_algorithm_recommend/pyro_algorithm_recommend.dart';
 import '../../domain/entities/wallpaper.dart';
 import '../../domain/entities/plugin.dart';
 

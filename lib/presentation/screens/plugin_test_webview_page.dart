@@ -136,9 +136,9 @@ class _PluginTestWebViewPageState extends State<PluginTestWebViewPage> {
               cookie.value.length
             ))}...');
       }
-      print('[PluginTestWebView] ‚ú?Cookies synced successfully');
+      print('[PluginTestWebView] ÔøΩ?Cookies synced successfully');
     } catch (e) {
-      print('[PluginTestWebView] ‚ù?Failed to sync cookies: $e');
+      print('[PluginTestWebView] ÔøΩ?Failed to sync cookies: $e');
       rethrow;
     }
   }
@@ -171,7 +171,7 @@ class _PluginTestWebViewPageState extends State<PluginTestWebViewPage> {
               await _syncCookies();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('‚ú?CookiesÂ∑≤ÂêåÊ≠?)),
+                  const SnackBar(content: Text('CookiesÂ∑≤ÂêåÊ≠•')),
                 );
               }
             },
@@ -266,9 +266,9 @@ class _PluginTestWebViewPageState extends State<PluginTestWebViewPage> {
                   sameSite: cookie.sameSite,
                 );
               }
-              print('[PluginTestWebView] ‚ú?Cookies synced successfully');
+              print('[PluginTestWebView] ÔøΩ?Cookies synced successfully');
             } catch (e) {
-              print('[PluginTestWebView] ‚ù?Failed to sync cookies: $e');
+              print('[PluginTestWebView] ÔøΩ?Failed to sync cookies: $e');
             }
           }
           final canGoBack = await _webViewController?.canGoBack() ?? false;

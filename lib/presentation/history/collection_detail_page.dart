@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/collection.dart';
+import 'package:isar_community/isar.dart';
 import '../../data/local/isar_service.dart';
+import '../../data/models/isar_collection_model.dart';
+import '../../domain/entities/collection.dart';
 
 class CollectionDetailPage extends ConsumerStatefulWidget {
   final CollectionEntity collection;
@@ -23,11 +25,16 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
   }
 
   Future<void> _loadAutoSourceSetting() async {
-    // TODO: Load from SharedPreferences or UserConfig
-    // For now, use collection's existing field if available
-    setState(() {
-      _isAutoSource = widget.collection.isAutoChangeSource ?? false;
-    });
+    final isar = ref.read(isarInstanceProvider);
+    final model = await isar.isarCollectionModels
+        .filter()
+        .uuidEqualTo(widget.collection.id)
+        .findFirst();
+    if (mounted) {
+      setState(() {
+        _isAutoSource = model?.isAutoChangeSource ?? false;
+      });
+    }
   }
 
   Future<void> _toggleAutoSource(bool value) async {
@@ -35,23 +42,24 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
       _isAutoSource = value;
     });
 
-    // Update collection
-    final repository = ref.read(collectionRepositoryProvider);
-    final updated = CollectionEntity(
-      id: widget.collection.id,
-      name: widget.collection.name,
-      createdAt: widget.collection.createdAt,
-      coverUrl: widget.collection.coverUrl,
-      wallpaperUrls: widget.collection.wallpaperUrls,
-      isAutoChangeSource: value,
-    );
-    await repository.saveCollection(updated);
+    final isar = ref.read(isarInstanceProvider);
+    await isar.writeTxn(() async {
+      final model = await isar.isarCollectionModels
+          .filter()
+          .uuidEqualTo(widget.collection.id)
+          .findFirst();
+      if (model != null) {
+        model.isAutoChangeSource = value;
+        await isar.isarCollectionModels.put(model);
+      }
+    });
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              value ? '已启用�?{widget.collection.name}」作为自动壁纸源' : '已禁用自动壁纸源'),
+            value ? '已启用「${widget.collection.name}」作为自动壁纸源' : '已禁用自动壁纸源',
+          ),
         ),
       );
     }
@@ -81,15 +89,15 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
         children: [
           // Auto Source Toggle
           Material(
-            color: Colors.amber.withOpacity(0.1),
+            color: Colors.amber.withValues(alpha: 0.1),
             child: SwitchListTile(
               title: const Text(
-                "作为自动壁纸�?,
+                "作为自动壁纸源",
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: const Text("启用后，壁纸将从此收藏集自动轮换"),
               value: _isAutoSource,
-              activeColor: Colors.amber,
+              activeThumbColor: Colors.amber,
               onChanged: _toggleAutoSource,
             ),
           ),

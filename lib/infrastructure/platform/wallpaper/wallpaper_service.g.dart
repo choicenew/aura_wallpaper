@@ -10,13 +10,13 @@ part of 'wallpaper_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(wallpaperService)
-const wallpaperServiceProvider = WallpaperServiceProvider._();
+final wallpaperServiceProvider = WallpaperServiceProvider._();
 
 final class WallpaperServiceProvider extends $FunctionalProvider<
     WallpaperService,
     WallpaperService,
     WallpaperService> with $Provider<WallpaperService> {
-  const WallpaperServiceProvider._()
+  WallpaperServiceProvider._()
       : super(
           from: null,
           argument: null,

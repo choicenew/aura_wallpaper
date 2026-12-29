@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/plugin.dart';
-import 'package:aura_wallpaper/infrastructure/hetu/hetu_service.dart';
 import '../../data/local/isar_service.dart';
+import '../../domain/entities/plugin.dart';
+import '../../infrastructure/js/js_plugin_executor.dart';
 import '../plugin_config_screen.dart';
 
 class PluginSettingsScreen extends ConsumerStatefulWidget {
@@ -17,7 +18,7 @@ class PluginSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
-  List<dynamic>? _schema;
+  List<Map<String, dynamic>>? _schema;
   Map<String, dynamic> _config = {};
   bool _isLoading = true;
 
@@ -31,28 +32,35 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
   Future<void> _loadConfig() async {
     if (widget.plugin.configJson != null) {
       try {
-        _config = jsonDecode(widget.plugin.configJson!);
+        _config = Map<String, dynamic>.from(
+          jsonDecode(widget.plugin.configJson!) as Map,
+        );
       } catch (e) {
-        print('Error parsing config: $e');
+        debugPrint('[PluginSettings] Error parsing config: $e');
       }
     }
   }
 
   Future<void> _loadSchema() async {
     try {
-      final schema = await ref
-          .read(hetuServiceProvider)
-          .getPluginConfigSchema(widget.plugin.identifier);
+      final jsExecutor = ref.read(jsSourceExecutorProvider);
+      final source = await jsExecutor.ensurePluginPreheated(widget.plugin) ??
+          buildPyroSourceFromPlugin(widget.plugin);
+      final schema = await jsExecutor.getConfigSchema(source);
 
-      setState(() {
-        _schema = schema;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _schema = schema;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      print('Error loading schema: $e');
-      setState(() {
-        _isLoading = false;
-      });
+      debugPrint('[PluginSettings] Error loading schema: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -71,6 +79,30 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
     }
   }
 
+  Future<void> _runAction(String actionName) async {
+    try {
+      final jsExecutor = ref.read(jsSourceExecutorProvider);
+      final source = await jsExecutor.ensurePluginPreheated(widget.plugin) ??
+          buildPyroSourceFromPlugin(widget.plugin);
+      final result =
+          await jsExecutor.invokePluginFunction(source, actionName, [_config]);
+
+      if (!mounted) return;
+      final message = result == null
+          ? 'Action "$actionName" completed'
+          : 'Action "$actionName": $result';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e) {
+      debugPrint('[PluginSettings] Action "$actionName" failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Action failed: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -78,8 +110,8 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
         title: Text('Configure ${widget.plugin.name}'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.code), // Raw JSON edit
-            tooltip: "Edit Raw Config",
+            icon: const Icon(Icons.code),
+            tooltip: 'Edit Raw Config',
             onPressed: () {
               Navigator.push(
                 context,
@@ -112,17 +144,17 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
   }
 
   Widget _buildField(Map<String, dynamic> field) {
-    final key = field['key'] as String;
-    final type = field['type'] as String;
-    final label = field['label'] as String?;
-    final hint = field['hint'] as String?;
+    final key = field['key']?.toString() ?? '';
+    final type = field['type']?.toString() ?? '';
+    final label = field['label']?.toString();
+    final hint = field['hint']?.toString();
 
     switch (type) {
       case 'text':
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: TextFormField(
-            initialValue: _config[key] as String?,
+            initialValue: _config[key]?.toString(),
             decoration: InputDecoration(
               labelText: label,
               hintText: hint,
@@ -134,11 +166,14 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
           ),
         );
       case 'select':
-        final options = (field['options'] as List).cast<String>();
+        final options = (field['options'] as List? ?? const [])
+            .map((e) => e.toString())
+            .toList();
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: DropdownButtonFormField<String>(
-            value: _config[key] as String? ?? field['default'] as String?,
+            initialValue:
+                _config[key]?.toString() ?? field['default']?.toString(),
             decoration: InputDecoration(
               labelText: label,
               border: const OutlineInputBorder(),
@@ -154,22 +189,11 @@ class _PluginSettingsScreenState extends ConsumerState<PluginSettingsScreen> {
           ),
         );
       case 'action':
-        final actionName = field['actionName'] as String;
+        final actionName = field['actionName']?.toString() ?? '';
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: ElevatedButton(
-            onPressed: () async {
-              // Execute action via Hetu
-              // We need to load the script first (already loaded in _loadSchema technically but evaled globally)
-              // We should invoke the method on the instance
-              // This requires HetuService to support invoking method on instance created from code
-              // For now, assume global function or static method
-              // TODO: Implement action execution
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Action execution not implemented yet')),
-              );
-            },
+            onPressed: actionName.isEmpty ? null : () => _runAction(actionName),
             child: Text(label ?? 'Action'),
           ),
         );

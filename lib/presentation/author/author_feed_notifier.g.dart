@@ -10,11 +10,11 @@ part of 'author_feed_notifier.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(AuthorFeedNotifier)
-const authorFeedProvider = AuthorFeedNotifierFamily._();
+final authorFeedProvider = AuthorFeedNotifierFamily._();
 
 final class AuthorFeedNotifierProvider
     extends $NotifierProvider<AuthorFeedNotifier, FeedState> {
-  const AuthorFeedNotifierProvider._(
+  AuthorFeedNotifierProvider._(
       {required AuthorFeedNotifierFamily super.from,
       required AuthorFeedArgs super.argument})
       : super(
@@ -65,7 +65,7 @@ final class AuthorFeedNotifierFamily extends $Family
     with
         $ClassFamilyOverride<AuthorFeedNotifier, FeedState, FeedState,
             FeedState, AuthorFeedArgs> {
-  const AuthorFeedNotifierFamily._()
+  AuthorFeedNotifierFamily._()
       : super(
           retry: null,
           name: r'authorFeedProvider',
@@ -92,13 +92,14 @@ abstract class _$AuthorFeedNotifier extends $Notifier<FeedState> {
   );
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build(
-      _$args,
-    );
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<FeedState, FeedState>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<FeedState, FeedState>, FeedState, Object?, Object?>;
-    element.handleValue(ref, created);
+    return element.handleCreate(
+        ref,
+        () => build(
+              _$args,
+            ));
   }
 }

@@ -10,13 +10,13 @@ part of 'translation_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(translationService)
-const translationServiceProvider = TranslationServiceProvider._();
+final translationServiceProvider = TranslationServiceProvider._();
 
 final class TranslationServiceProvider extends $FunctionalProvider<
     TranslationService,
     TranslationService,
     TranslationService> with $Provider<TranslationService> {
-  const TranslationServiceProvider._()
+  TranslationServiceProvider._()
       : super(
           from: null,
           argument: null,

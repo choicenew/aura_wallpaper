@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:magma_ads_package/magma.dart'; // [NEW] Magma
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 import '../../../../generated/app_localizations.dart';
 import '../../../domain/engine/engine_provider.dart';
+import '../../../infrastructure/services/magma_bridge_service.dart';
 
 class FeedAdWidget extends ConsumerWidget {
   const FeedAdWidget({super.key});
@@ -10,9 +12,10 @@ class FeedAdWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final remoteConfig = ref.watch(wallpaperRemoteConfigServiceProvider);
+    final tier = ref.watch(activeAdTierProvider);
 
-    // Remote Toggle Check
-    if (!remoteConfig.showNativeFeedAd) {
+    // Remote Toggle & Strategy Tier Check
+    if (!remoteConfig.showNativeFeedAd || tier == AdTrafficTier.none) {
       return const SizedBox.shrink();
     }
 
@@ -21,9 +24,10 @@ class FeedAdWidget extends ConsumerWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // [NEW] Magma Native Ad (Fullscreen Strategy)
+          // Pyro Ads Hub Native Ad
           Center(
-            child: MagmaNative(
+            child: AdsNative(
+              tier: tier,
               style: NativeStyle.medium,
             ),
           ),
@@ -39,7 +43,7 @@ class FeedAdWidget extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                AppLocalizations.of(context)!.sponsored,
+                AppLocalizations.of(context).sponsored,
                 style: const TextStyle(color: Colors.white54, fontSize: 10),
               ),
             ),

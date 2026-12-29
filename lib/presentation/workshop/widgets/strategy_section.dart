@@ -20,7 +20,7 @@ class StrategySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 160, // Increased height to accommodate Switch
+      height: 160,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -40,12 +40,12 @@ class StrategySection extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: strategy.isEnabled
-            ? accentColor.withOpacity(0.1)
-            : const Color.fromARGB(255, 0, 0, 0).withOpacity(0.05),
+            ? accentColor.withValues(alpha: 0.1)
+            : const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.05),
         border: Border.all(
           color: strategy.isEnabled
               ? accentColor
-              : Theme.of(context).colorScheme.onSurface.withOpacity(0.12),
+              : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
           width: 1.5,
         ),
         borderRadius: BorderRadius.circular(12),
@@ -70,41 +70,19 @@ class StrategySection extends StatelessWidget {
                       : Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.7),
+                          .withValues(alpha: 0.7),
                   fontSize: 12,
                   fontWeight:
                       strategy.isEnabled ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
               const SizedBox(height: 4),
-              // [NEW] Added Switch
               Transform.scale(
                 scale: 0.7,
                 child: Switch(
                   value: strategy.isEnabled,
-                  activeColor: accentColor,
+                  activeThumbColor: accentColor,
                   onChanged: (val) async {
-                    if (val) {
-                      await service.activateStrategy(strategy.identifier);
-                    } else {
-                      // Optional: Allow turning off? StrategyService.activateStrategy disables others.
-                      // Use a method to disable this specific one if needed,
-                      // but usually Strategies are radio-like.
-                      // For now, let's assume strict radio for 'on',
-                      // but we can disable if user explicitly clicks off?
-                      // Actually, let's just re-trigger activation if it's a radio replacement,
-                      // but if they want to turn it OFF, we should probably support that.
-                      // For now, standard behavior: Click switch to ON -> Activate.
-                      // Click to OFF -> Do nothing or Disable?
-                      // Let's implement toggle functionality in the UI at least.
-                      // Since we don't have 'deactivateStrategy' easily exposed without more logic,
-                      // We will just let the 'activateStrategy' handle the ON case.
-                      // If user turns OFF, maybe we shouldn't do anything or
-                      // implement a 'disableAll' logic?
-                      // Let's stick to 'activate' logic for now as it's safe.
-                      // Or better: Re-click to toggle?
-                    }
-                    // Actually, simplified: Always activate on changed for now if it acts as Radio.
                     if (val) {
                       await service.activateStrategy(strategy.identifier);
                       onStateChanged();
@@ -123,8 +101,11 @@ class StrategySection extends StatelessWidget {
                 Icons.delete_outline,
                 size: 18,
                 color: strategy.isEnabled
-                    ? accentColor.withOpacity(0.7)
-                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                    ? accentColor.withValues(alpha: 0.7)
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -145,7 +126,10 @@ class StrategySection extends StatelessWidget {
                 size: 18,
                 color: strategy.isEnabled
                     ? accentColor
-                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.5),
               ),
             ),
           ),
@@ -162,7 +146,7 @@ class StrategySection extends StatelessWidget {
         backgroundColor: Colors.grey[900],
         title: const Text("删除策略?", style: TextStyle(color: Colors.white)),
         content: Text(
-          "确定要删�?'${strategy.name}' 吗？此操作无法撤销�?,
+          "确定要删除 '${strategy.name}' 吗？此操作无法撤销。",
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -178,7 +162,7 @@ class StrategySection extends StatelessWidget {
               onStateChanged();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("已删�?${strategy.name}")),
+                  SnackBar(content: Text("已删除 ${strategy.name}")),
                 );
               }
             },
@@ -202,7 +186,10 @@ class StrategySection extends StatelessWidget {
               Icons.psychology,
               color: isEnabled
                   ? accentColor
-                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.38),
+                  : Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.38),
               size: 28,
             ),
           ),
@@ -219,7 +206,10 @@ class StrategySection extends StatelessWidget {
               Icons.psychology,
               color: isEnabled
                   ? accentColor
-                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.38),
+                  : Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.38),
               size: 28,
             ),
           ),
@@ -230,7 +220,7 @@ class StrategySection extends StatelessWidget {
       Icons.psychology,
       color: isEnabled
           ? accentColor
-          : Theme.of(context).colorScheme.onSurface.withOpacity(0.38),
+          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38),
       size: 28,
     );
   }

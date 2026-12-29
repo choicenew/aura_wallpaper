@@ -1,72 +1,70 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+
 import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:file_picker/file_picker.dart';
-import 'dart:convert';
+
 import '../plugin_engine/plugin_manager.dart';
 
-/// Plugin installer - handles GitHub URLs, ZIP files, and local .ht files
+/// Plugin installer - handles GitHub URLs, ZIP files, and local `.js` plugin scripts.
 class PluginInstaller {
   final PluginManager _pluginManager;
 
   PluginInstaller(this._pluginManager);
 
-  /// Install from URL (supports GitHub repo auto-conversion)
+  /// Install from URL (supports GitHub repo auto-conversion).
   Future<void> installFromUrl(String inputUrl) async {
     String targetUrl = inputUrl;
 
-    // GitHub smart conversion
     if (inputUrl.contains('github.com') && !inputUrl.endsWith('.zip')) {
       if (targetUrl.endsWith('/')) {
         targetUrl = targetUrl.substring(0, targetUrl.length - 1);
       }
-      targetUrl = "$targetUrl/archive/refs/heads/main.zip";
-      print("[Installer] Auto-converted to GitHub archive: $targetUrl");
+      targetUrl = '$targetUrl/archive/refs/heads/main.zip';
+      debugPrint('[Installer] Auto-converted to GitHub archive: $targetUrl');
     }
 
-    // Download
-    print("[Installer] Downloading: $targetUrl");
+    debugPrint('[Installer] Downloading: $targetUrl');
     final response = await http.get(Uri.parse(targetUrl));
     if (response.statusCode != 200) {
-      throw Exception("Download failed: ${response.statusCode}");
+      throw Exception('Download failed: ${response.statusCode}');
     }
 
-    // Save as temp file
     final tempDir = await getTemporaryDirectory();
     final tempFile = File('${tempDir.path}/temp_plugin.zip');
     await tempFile.writeAsBytes(response.bodyBytes);
 
-    // Install from ZIP
     await _installFromZipFile(tempFile);
   }
 
-  /// Install from local file picker (ZIP or .ht)
+  /// Install from local file picker (ZIP or `.js`).
   Future<void> installFromLocalPicker() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['zip', 'ht'],
+      allowedExtensions: ['zip', 'js'],
     );
 
-    if (result != null) {
-      File file = File(result.files.single.path!);
-      String ext = p.extension(file.path);
+    if (result != null && result.files.single.path != null) {
+      final file = File(result.files.single.path!);
+      final ext = p.extension(file.path).toLowerCase();
 
       if (ext == '.zip') {
         await _installFromZipFile(file);
-      } else if (ext == '.ht') {
+      } else if (ext == '.js') {
         await _installSingleScript(file);
       }
     }
   }
 
-  /// Install from ZIP file (with manifest.json)
+  /// Install from ZIP file containing `manifest.json` and JS entry script.
   Future<void> _installFromZipFile(File zipFile) async {
     final bytes = await zipFile.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    // Find manifest.json
     ArchiveFile? manifestFile;
     for (final file in archive) {
       if (file.name.endsWith('manifest.json')) {
@@ -76,16 +74,13 @@ class PluginInstaller {
     }
 
     if (manifestFile == null) {
-      throw Exception("Invalid plugin package: manifest.json not found");
+      throw Exception('Invalid plugin package: manifest.json not found');
     }
 
-    // Parse manifest
     final manifestContent = utf8.decode(manifestFile.content as List<int>);
-    final manifest = jsonDecode(manifestContent);
-    final String pluginId = manifest['id'];
-    final String type = manifest['type']; // 'SOURCE' or 'STRATEGY'
+    final manifest = jsonDecode(manifestContent) as Map<String, dynamic>;
+    final String pluginId = manifest['id'].toString();
 
-    // Install directory
     final appDocDir = await getApplicationDocumentsDirectory();
     final installDir = Directory('${appDocDir.path}/plugins/$pluginId');
     if (await installDir.exists()) {
@@ -93,10 +88,8 @@ class PluginInstaller {
     }
     await installDir.create(recursive: true);
 
-    // Extract all files
     for (final file in archive) {
       if (file.isFile) {
-        // Remove GitHub top-level folder prefix if exists
         final cleanName = file.name.split('/').last;
         if (cleanName.isEmpty) continue;
 
@@ -107,23 +100,27 @@ class PluginInstaller {
       }
     }
 
-    // Find main .ht file and load it
-    final htFiles = installDir
-        .listSync()
-        .where((f) => f is File && f.path.endsWith('.ht'))
-        .cast<File>()
-        .toList();
-
-    if (htFiles.isNotEmpty) {
-      await _pluginManager.loadPlugin(htFiles.first);
+    final entry = manifest['entry']?.toString() ?? 'source.js';
+    final entryFile = File(p.join(installDir.path, entry));
+    if (await entryFile.exists()) {
+      await _pluginManager.loadPlugin(entryFile);
+    } else {
+      final jsFiles = installDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.js'))
+          .toList();
+      if (jsFiles.isNotEmpty) {
+        await _pluginManager.loadPlugin(jsFiles.first);
+      }
     }
 
-    print("[Installer] âœ?Plugin $pluginId installed successfully");
+    debugPrint('[Installer] JS Plugin $pluginId installed successfully');
   }
 
-  /// Install single .ht script (development mode)
+  /// Install single `.js` script (development mode).
   Future<void> _installSingleScript(File file) async {
     await _pluginManager.loadPlugin(file);
-    print("[Installer] âœ?Script loaded: ${file.path}");
+    debugPrint('[Installer] JS Script loaded: ${file.path}');
   }
 }

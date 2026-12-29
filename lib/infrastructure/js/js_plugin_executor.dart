@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,138 @@ final jsPluginExecutorProvider = Provider<IPluginExecutor>((ref) {
   );
 });
 
+/// Builds a [PyroSource] descriptor from a persisted [PluginEntity].
+PyroSource buildPyroSourceFromPlugin(PluginEntity plugin) {
+  return PyroSource(
+    id: plugin.identifier,
+    name: plugin.name,
+    protocol: 'js',
+    contentType: plugin.type.toLowerCase() == 'strategy'
+        ? 'strategy'
+        : 'wallpaper',
+    rawDefinition: plugin.path,
+    supportsSearch: true,
+    supportsExplore: true,
+    metadata: <String, dynamic>{
+      if (plugin.config != null) 'config': plugin.config!,
+      'pluginType': plugin.type,
+      'version': plugin.version,
+    },
+  );
+}
+
+/// Extension helpers on [JsSourceExecutor] for host plugin lifecycle and
+/// arbitrary JS hook invocation (e.g., strategy `decide` or settings actions).
+extension JsSourceExecutorPluginX on JsSourceExecutor {
+  /// Ensures a [PluginEntity]'s JS runtime is preheated from either a directory
+  /// containing `manifest.json` or a standalone `.js` entry script.
+  Future<PyroSource?> ensurePluginPreheated(
+    PluginEntity plugin, {
+    bool verifyChecksum = true,
+  }) async {
+    final existing = runtimeFor(plugin.identifier);
+    if (existing != null && existing.isInitialized) {
+      return buildPyroSourceFromPlugin(plugin);
+    }
+
+    final path = plugin.path;
+    if (path.isEmpty) {
+      return null;
+    }
+
+    final dir = Directory(path);
+    if (dir.existsSync()) {
+      final sep = path.endsWith(Platform.pathSeparator)
+          ? ''
+          : Platform.pathSeparator;
+      if (File('$path${sep}manifest.json').existsSync()) {
+        return preheatFromDirectory(path, verifyChecksum: verifyChecksum);
+      }
+      return null;
+    }
+
+    final file = File(path);
+    if (file.existsSync()) {
+      final parentManifest =
+          File('${file.parent.path}${Platform.pathSeparator}manifest.json');
+      if (parentManifest.existsSync()) {
+        return preheatFromDirectory(
+          file.parent.path,
+          verifyChecksum: verifyChecksum,
+        );
+      }
+      if (path.endsWith('.js')) {
+        final source = buildPyroSourceFromPlugin(plugin);
+        await preheatSource(source);
+        return source;
+      }
+    }
+
+    return null;
+  }
+
+  /// Invokes an arbitrary global JS function [functionName] on [source] and
+  /// decodes its JSON return value.
+  Future<dynamic> invokePluginFunction(
+    PyroSource source,
+    String functionName, [
+    List<dynamic> args = const [],
+  ]) async {
+    if (!RegExp(r'^[a-zA-Z_$][a-zA-Z0-9_$]*$').hasMatch(functionName)) {
+      throw ArgumentError.value(
+        functionName,
+        'functionName',
+        'Invalid JavaScript identifier',
+      );
+    }
+
+    var runtime = runtimeFor(source.id);
+    if (runtime == null || !runtime.isInitialized) {
+      await preheatSource(source);
+      runtime = runtimeFor(source.id);
+    }
+    if (runtime == null || !runtime.isInitialized) {
+      throw StateError(
+        'JS runtime is not initialized for plugin "${source.id}".',
+      );
+    }
+
+    final encodedArgs = args.map(jsonEncode).join(', ');
+    final callScript = '''
+      (async function() {
+        var fn = (typeof $functionName === 'function')
+          ? $functionName
+          : (typeof globalThis !== 'undefined' && typeof globalThis.$functionName === 'function')
+            ? globalThis.$functionName
+            : null;
+        if (!fn) {
+          return JSON.stringify(null);
+        }
+        var res = await fn($encodedArgs);
+        return JSON.stringify(res === undefined ? null : res);
+      })()
+    ''';
+
+    final evalResult = await runtime.evaluateAsync(callScript);
+    if (evalResult.isError) {
+      throw StateError(
+        'JS execution error [$functionName on ${source.id}]: ${evalResult.stringResult}',
+      );
+    }
+
+    final raw = evalResult.stringResult.trim();
+    if (raw.isEmpty || raw == 'null' || raw == 'undefined') {
+      return null;
+    }
+
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return raw;
+    }
+  }
+}
+
 /// JavaScript plugin executor adapter implementing [IPluginExecutor] on top of
 /// `pyro_js_plugin_core` and `pyro_source_js`.
 class JsPluginExecutor implements IPluginExecutor {
@@ -65,23 +198,26 @@ class JsPluginExecutor implements IPluginExecutor {
 
   Future<PyroSource> _resolveSource(String pluginId) async {
     final plugin = await _pluginRepository.getPlugin(pluginId);
-    final rawDefinition = plugin?.localPath ?? '';
+    if (plugin != null) {
+      final preheated = await _jsSourceExecutor.ensurePluginPreheated(plugin);
+      if (preheated != null) {
+        return preheated;
+      }
+      return buildPyroSourceFromPlugin(plugin);
+    }
     return PyroSource(
       id: pluginId,
-      name: plugin?.name ?? pluginId,
+      name: pluginId,
       protocol: 'js',
       contentType: 'wallpaper',
-      rawDefinition: rawDefinition,
+      rawDefinition: '',
       supportsSearch: true,
       supportsExplore: true,
-      metadata: <String, dynamic>{
-        if (plugin?.config != null) 'config': plugin!.config!,
-      },
     );
   }
 
   Future<String> _maybeTranslateQuery(
-    Plugin? plugin,
+    PluginEntity? plugin,
     String query,
     Map<String, dynamic>? params,
   ) async {
@@ -92,9 +228,10 @@ class JsPluginExecutor implements IPluginExecutor {
     try {
       final supported = plugin.supportedLanguages ?? const ['en'];
       final simulatedLocale = params?['simulate_locale']?.toString();
-      final systemLocale = (simulatedLocale != null && simulatedLocale.isNotEmpty)
-          ? simulatedLocale
-          : Platform.localeName.toLowerCase().split('_')[0];
+      final systemLocale =
+          (simulatedLocale != null && simulatedLocale.isNotEmpty)
+              ? simulatedLocale
+              : Platform.localeName.toLowerCase().split('_')[0];
 
       if (simulatedLocale != null && simulatedLocale.isNotEmpty) {
         debugPrint('[JsPluginExecutor] Using simulated locale: $systemLocale');
@@ -151,7 +288,7 @@ class JsPluginExecutor implements IPluginExecutor {
           options: options,
         );
         return <String, dynamic>{
-          'results': items.map((e) => e.toJson()).toList(),
+          'results': items.map((e) => e.toMap()).toList(),
           'method': method,
         };
 
@@ -165,7 +302,7 @@ class JsPluginExecutor implements IPluginExecutor {
           options: options,
         );
         return <String, dynamic>{
-          'results': items.map((e) => e.toJson()).toList(),
+          'results': items.map((e) => e.toMap()).toList(),
           'method': method,
         };
 
@@ -177,7 +314,7 @@ class JsPluginExecutor implements IPluginExecutor {
           options: options,
         );
         return <String, dynamic>{
-          'result': detail?.toJson(),
+          'result': detail?.toMap(),
           'method': method,
         };
 

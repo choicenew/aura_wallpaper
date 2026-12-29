@@ -8,25 +8,28 @@ part of 'strategy_provider_adapter.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// 策略提供者适配�?/// 使用 Riverpod 3 代码生成，自动创�?Provider
+/// 策略提供者适配�?
+/// 使用 Riverpod 3 代码生成，自动创�?Provider
 ///
-/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
+/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
 
 @ProviderFor(strategyProvider)
-const strategyProviderProvider = StrategyProviderProvider._();
+final strategyProviderProvider = StrategyProviderProvider._();
 
-/// 策略提供者适配�?/// 使用 Riverpod 3 代码生成，自动创�?Provider
+/// 策略提供者适配�?
+/// 使用 Riverpod 3 代码生成，自动创�?Provider
 ///
-/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
+/// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
 
 final class StrategyProviderProvider extends $FunctionalProvider<
     IStrategyProvider,
     IStrategyProvider,
     IStrategyProvider> with $Provider<IStrategyProvider> {
-  /// 策略提供者适配�?  /// 使用 Riverpod 3 代码生成，自动创�?Provider
+  /// 策略提供者适配�?
+  /// 使用 Riverpod 3 代码生成，自动创�?Provider
   ///
-  /// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
-  const StrategyProviderProvider._()
+  /// 这个适配器将 StrategyService 包装�?IStrategyProvider 接口
+  StrategyProviderProvider._()
       : super(
           from: null,
           argument: null,

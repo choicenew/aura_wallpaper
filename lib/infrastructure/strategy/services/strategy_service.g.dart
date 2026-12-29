@@ -10,11 +10,11 @@ part of 'strategy_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(strategyService)
-const strategyServiceProvider = StrategyServiceProvider._();
+final strategyServiceProvider = StrategyServiceProvider._();
 
 final class StrategyServiceProvider extends $FunctionalProvider<StrategyService,
     StrategyService, StrategyService> with $Provider<StrategyService> {
-  const StrategyServiceProvider._()
+  StrategyServiceProvider._()
       : super(
           from: null,
           argument: null,
@@ -47,4 +47,4 @@ final class StrategyServiceProvider extends $FunctionalProvider<StrategyService,
   }
 }
 
-String _$strategyServiceHash() => r'c6ba481ea35f2ebe62519e3c127626bd7c60720d';
+String _$strategyServiceHash() => r'1109eeeae19c04f2bf6771e3e3c007e1cd0ac706';

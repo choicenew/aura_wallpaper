@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aura_wallpaper/infrastructure/services/plugin_installer.dart';
 import 'package:aura_wallpaper/infrastructure/plugin_engine/plugin_manager.dart';
 import '../../domain/entities/plugin.dart';
-import '../plugin_config_screen.dart'; // Keep for Install from Local if needed logic stays here, but InstallOptions extracted?
 import 'package:aura_wallpaper/infrastructure/services/plugin/source_manager_service.dart';
 import 'package:aura_wallpaper/infrastructure/strategy/services/strategy_service.dart';
 import '../settings/settings_screen.dart';
 import '../settings/config_provider.dart';
-import 'widgets/strategy_section.dart'; // [NEW]
-import 'widgets/source_list.dart'; // [NEW]
+import 'widgets/strategy_section.dart';
+import 'widgets/source_list.dart';
 
 final pluginInstallerProvider = Provider<PluginInstaller>((ref) {
   return PluginInstaller(ref.read(pluginManagerProvider));
@@ -80,7 +79,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
             child: ElevatedButton.icon(
               onPressed: () => _showInstallOptions(context),
               icon: const Icon(Icons.add),
-              label: const Text("安装新插�?),
+              label: const Text("安装新插件"),
               style: ElevatedButton.styleFrom(
                 backgroundColor: accentColor,
                 foregroundColor: Colors.black,
@@ -109,7 +108,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
             },
           ),
           const SizedBox(height: 24),
-          _buildSectionTitle("壁纸�?(Source)", accentColor),
+          _buildSectionTitle("壁纸源 (Source)", accentColor),
           FutureBuilder<List<PluginEntity>>(
             future: sourceManager.getSources(),
             builder: (context, snapshot) {
@@ -119,7 +118,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
               }
               final sources = snapshot.data!;
               return sources.isEmpty
-                  ? _buildEmptyState("暂无壁纸�?)
+                  ? _buildEmptyState("暂无壁纸源")
                   : SourceList(
                       sources: sources,
                       manager: sourceManager,
@@ -160,15 +159,17 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
           children: [
             Icon(Icons.extension_off,
                 size: 48,
-                color:
-                    Theme.of(context).colorScheme.onSurface.withOpacity(0.24)),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.24)),
             const SizedBox(height: 12),
             Text(message,
                 style: TextStyle(
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.54))),
+                        .withValues(alpha: 0.54))),
           ],
         ),
       ),
@@ -193,7 +194,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "安装新引�?,
+                "安装新引擎",
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -203,7 +204,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
               const SizedBox(height: 20),
               _buildOptionItem(
                 icon: Icons.link,
-                text: "�?GitHub / URL 安装",
+                text: "从 GitHub / URL 安装",
                 subtext: "支持粘贴 GitHub 仓库链接",
                 onTap: () {
                   Navigator.pop(ctx);
@@ -214,8 +215,8 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
               const Divider(color: Colors.white12),
               _buildOptionItem(
                 icon: Icons.folder_zip,
-                text: "从本地文件导�?,
-                subtext: "支持 .zip �?.ht 脚本",
+                text: "从本地文件导入",
+                subtext: "支持 .zip 或 .ht 脚本",
                 onTap: () async {
                   Navigator.pop(ctx);
                   await _installFromLocal();
@@ -295,7 +296,7 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
               backgroundColor: accentColor,
               foregroundColor: Colors.black,
             ),
-            child: const Text("下载并安�?),
+            child: const Text("下载并安装"),
             onPressed: () async {
               Navigator.pop(ctx);
               await _installFromUrl(controller.text);
@@ -313,13 +314,13 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
       setState(() {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("�?安装成功")),
+          const SnackBar(content: Text("✅ 安装成功")),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("�?安装失败: $e")),
+          SnackBar(content: Text("❌ 安装失败: $e")),
         );
       }
     }
@@ -332,13 +333,13 @@ class _WorkshopPageState extends ConsumerState<WorkshopPage>
       setState(() {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("�?安装成功")),
+          const SnackBar(content: Text("✅ 安装成功")),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("�?安装失败: $e")),
+          SnackBar(content: Text("❌ 安装失败: $e")),
         );
       }
     }

@@ -1,38 +1,29 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../entities/wallpaper.dart';
 import '../repository/plugin_repository.dart';
-// import '../services/plugin_executor.dart'; // [Refactor] Removed direct executor
 import '../services/strategy_provider.dart';
-// Riverpod 3 代码生成�?Provider
-// import 'package:aura_wallpaper/infrastructure/hetu/hetu_plugin_executor.dart'; // [Refactor] Removed
 import 'package:aura_wallpaper/infrastructure/strategy/strategy_provider_adapter.dart';
 import 'package:aura_wallpaper/data/local/isar_service.dart';
-import '../../infrastructure/services/plugin_service.dart'; // [Refactor] Added Service
-import '../repository/collection_repository.dart'; // [New]
+import '../../infrastructure/services/plugin_service.dart';
+import '../repository/collection_repository.dart';
 
 final getNextWallpaperUseCaseProvider =
     Provider<GetNextWallpaperUseCase>((ref) {
   final pluginRepo = ref.watch(pluginRepositoryProvider);
-  // [Refactor] Use PluginService for Caching/Locking
   final pluginService = ref.watch(pluginServiceProvider);
   final strategyProvider = ref.watch(strategyProviderProvider);
-  final collectionRepo = ref.watch(collectionRepositoryProvider); // [New]
+  final collectionRepo = ref.watch(collectionRepositoryProvider);
   return GetNextWallpaperUseCase(
       pluginRepo, pluginService, strategyProvider, collectionRepo);
 });
 
-/// 获取下一张壁纸的用例
-///
-/// 职责�?
-/// 1. 从仓库获取已启用的插�?
-/// 2. 通过策略提供者获取推荐策�?
-/// 3. 如果策略指定�?COLLECTION，从本地收藏夹获�?
-/// 4. 否则委托 PluginService (带缓�?�? 获取壁纸
+/// Use case for resolving the next wallpaper according to the active strategy.
 class GetNextWallpaperUseCase {
   final PluginRepository _pluginRepo;
   final PluginService _pluginService;
   final IStrategyProvider _strategyProvider;
-  final CollectionRepository _collectionRepo; // [New]
+  final CollectionRepository _collectionRepo;
 
   GetNextWallpaperUseCase(
     this._pluginRepo,
@@ -57,31 +48,25 @@ class GetNextWallpaperUseCase {
         try {
           final collection = await _collectionRepo.getCollection(collectionId);
           if (collection != null && collection.wallpaperUrls.isNotEmpty) {
-            print(
+            debugPrint(
                 '[GetNextWallpaper] Smart Strategy: Using collection ${collection.name}');
-            // Pick random wallpaper
             final randomUrl = (collection.wallpaperUrls..shuffle()).first;
             return WallpaperEntity(
               url: randomUrl,
               timestamp: DateTime.now(),
               sourceName: 'Collection: ${collection.name}',
               sourceId: collection.id,
-              localPath: randomUrl, // Usually collections store local paths
+              localPath: randomUrl,
             );
           }
         } catch (e) {
-          print(
+          debugPrint(
               '[GetNextWallpaper] Failed to execute COLLECTION strategy, falling back: $e');
         }
       }
     }
 
-    // 3. Check for COLLECTION action (Smart Strategy)
-    if (strategyParams['action'] == 'COLLECTION') {
-      // ... existing code ...
-    }
-
-    // [New V2 Logic] Check for SHUFFLE action (Safe Fallback L2)
+    // Check for SHUFFLE action (Safe Fallback L2)
     if (strategyParams['action'] == 'SHUFFLE') {
       try {
         List<String> allWallpapers = [];
@@ -90,7 +75,7 @@ class GetNextWallpaperUseCase {
             .toList();
 
         if (allowedIds != null && allowedIds.isNotEmpty) {
-          print(
+          debugPrint(
               '[GetNextWallpaper] SHUFFLE with Whitelist: ${allowedIds.length} collections');
           for (final id in allowedIds) {
             final col = await _collectionRepo.getCollection(id);
@@ -104,7 +89,7 @@ class GetNextWallpaperUseCase {
 
         if (allWallpapers.isNotEmpty) {
           final randomUrl = (allWallpapers..shuffle()).first;
-          print(
+          debugPrint(
               '[GetNextWallpaper] Executing SHUFFLE fallback: Found ${allWallpapers.length} items');
           return WallpaperEntity(
             url: randomUrl,
@@ -114,39 +99,36 @@ class GetNextWallpaperUseCase {
             localPath: randomUrl,
           );
         }
-        print(
+        debugPrint(
             '[GetNextWallpaper] SHUFFLE fallback failed: No local wallpapers found (Whitelist: ${allowedIds?.length ?? 0}).');
       } catch (e) {
-        print('[GetNextWallpaper] SHUFFLE fallback error: $e');
+        debugPrint('[GetNextWallpaper] SHUFFLE fallback error: $e');
       }
-      // If shuffle fails (empty DB), fall through to CANVAS
     }
 
-    // [New V2 Logic] Check for CANVAS action (System Fallback)
+    // Check for CANVAS action (System Fallback)
     if (strategyParams['action'] == 'CANVAS') {
-      // ... existing code ...
       final color = strategyParams['color'] ?? '#000000';
-      print('[GetNextWallpaper] Executing CANVAS fallback: $color');
+      debugPrint('[GetNextWallpaper] Executing CANVAS fallback: $color');
       return WallpaperEntity(
-        url: 'canvas:$color', // Special scheme for UI to detect
+        url: 'canvas:$color',
         timestamp: DateTime.now(),
         sourceName: 'System Fallback',
         sourceId: 'system_canvas',
         primaryColor: color,
-        contentType: 'canvas', // Explicit type
+        contentType: WallpaperContentType.image,
         tags: ['fallback', 'canvas'],
-        localPath: '', // Empty path? or special placeholder?
+        localPath: '',
       );
     }
 
     // 4. Default: Select first plugin and execute fetch
     final selectedSource = activeSources.first;
 
-    print('[GetNextWallpaper] Using plugin: ${selectedSource.identifier}');
+    debugPrint('[GetNextWallpaper] Using plugin: ${selectedSource.identifier}');
 
     try {
       final query = strategyParams['query'] ?? 'random';
-      // final params = strategyParams['params'] ?? {}; // PluginService handles logic internally
 
       // 5. Execute via PluginService (Using Queue & Cache)
       final resultEntity = await _pluginService.fetchByQuery(query,
@@ -157,8 +139,8 @@ class GetNextWallpaperUseCase {
       }
       return resultEntity;
     } catch (e, stack) {
-      print('[GetNextWallpaper] Error: $e');
-      print('[GetNextWallpaper] Stack: $stack');
+      debugPrint('[GetNextWallpaper] Error: $e');
+      debugPrint('[GetNextWallpaper] Stack: $stack');
       throw Exception(
           "Error executing source plugin ${selectedSource.name}: $e");
     }

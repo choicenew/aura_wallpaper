@@ -3,11 +3,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 // Domain Entities
 import 'package:aura_wallpaper/domain/entities/wallpaper.dart';
 import 'package:aura_wallpaper/domain/repository/followed_author_repository.dart';
-// Core Engine (The Independent Package)
-import 'package:pyro_engine/pyro_engine.dart' hide Decision;
 
 import '../../data/services/analytics_service.dart';
 import '../../data/services/fcm_service.dart';
@@ -64,11 +63,11 @@ class AuraMasterEngine {
   // --- Algorithm Instances (From Pyro Engine) ---
 
   // 1. Atomic Calculators
-  final _attentionAlgo = AttentionAlgorithm();
+  final _attentionAlgo = AttentionAlgorithm(EngineProfile.imageWaterfall);
   // final _behaviorAlgo = BehaviorAlgorithm();
 
   // 2. Synthesizers
-  final _engagementAlgo = EngagementAlgorithm();
+  final _engagementAlgo = EngagementAlgorithm(EngineProfile.imageWaterfall);
   final _variableRewardAlgo = VariableRewardAlgorithm();
 
   // 3. Decision Engines
@@ -85,7 +84,11 @@ class AuraMasterEngine {
   final _followedAuthorAlgo = FollowedAuthorAlgorithm(); // Legacy
 
   // 4. Schedulers
-  final _pacingAlgo = CommercialPacingAlgorithm();
+  final _pacingAlgo = CommercialPacingAlgorithm(
+    fastPhase: Random().nextDouble() * 2 * pi,
+    slowPhase: Random().nextDouble() * 2 * pi,
+    profile: EngineProfile.imageWaterfall,
+  );
 
   // [NEW] Dynamic Safe Hosts from Remote Config
   List<String> _currentSafeHosts = [];
@@ -147,7 +150,7 @@ class AuraMasterEngine {
       // Sync sensitive keywords to Profiling Service
       _userProfilingService.updateSensitiveKeywords(safetyConfig.blacklist);
     } catch (e) {
-      print("[AuraEngine] Pyro Config Load Failed: $e");
+      debugPrint("[AuraEngine] Pyro Config Load Failed: $e");
     }
 
     // Initialize Ads with Remote Config IDs
@@ -160,7 +163,7 @@ class AuraMasterEngine {
   void _configureAlgorithms() {
     // Subscribe to Remote Config Stream for Hot Updates
     _remoteConfig.onConfigUpdated.listen((_) async {
-      print(
+      debugPrint(
           "[AuraMasterEngine] Remote Config Updated. Refreshing Pyro Configs...");
 
       try {
@@ -193,9 +196,9 @@ class AuraMasterEngine {
         // Based on current SafetyConfig, it has 'blacklist'.
         _userProfilingService.updateSensitiveKeywords(safetyConfig.blacklist);
 
-        print("[AuraMasterEngine] Algorithm Configs Refreshed Successfully.");
+        debugPrint("[AuraMasterEngine] Algorithm Configs Refreshed Successfully.");
       } catch (e) {
-        print("[AuraMasterEngine] Failed to refresh Pyro Configs: $e");
+        debugPrint("[AuraMasterEngine] Failed to refresh Pyro Configs: $e");
       }
     });
   }
@@ -210,9 +213,7 @@ class AuraMasterEngine {
     // OR just use an empty list if only UserLevel matters heavily.
     // Ideally, we should cache the last known plugins or re-fetch.
     // Let's re-fetch for correctness, but fire-and-forget.
-    _pluginService.getActivePlugins().then((plugins) {
-      final pyroPlugins = plugins.map((p) => PyroPluginAdapter(p)).toList();
-
+    _pluginService.getActivePlugins().then((_) {
       // [REF] Use Strict Mapping for Ad Tier with VIP Override
       _configService.getUserConfig().then((config) {
         final AdTrafficTier newTier;
@@ -222,7 +223,7 @@ class AuraMasterEngine {
           newTier = _riskMaster.determineAdTier(userLevel: userSensitivity);
         }
 
-        print(
+        debugPrint(
             "[AuraMasterEngine] Level $newLevel (VIP: ${config.isVip}) -> Ad Strategy: $newTier");
         _adStrategyController.add(newTier);
       });
@@ -387,14 +388,8 @@ class AuraMasterEngine {
         );
 
         if (candidateWrapper != null) {
-          // Unwrap Adapter to get Domain Entity
-          // We must cast because selectCandidate logic returned wrapper
-          // But wait, candidateWrapper IS PyroContentAdapter type if the list was List<PyroContentAdapter>
-          // So we can access .entity
-          if (candidateWrapper is PyroContentAdapter) {
-            feed.add(Decision.recall(candidateWrapper.entity));
-            continue;
-          }
+          feed.add(Decision.recall(candidateWrapper.entity));
+          continue;
         }
       }
 

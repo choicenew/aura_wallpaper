@@ -4,7 +4,7 @@ part 'user_config.freezed.dart';
 part 'user_config.g.dart';
 
 @freezed
-// 必须添加 'abstract' 关键字，因为 UserConfig._() 使得此类成为了基�?
+// 必须添加 'abstract' 关键字，因为 UserConfig._() 使得此类成为了基�?
 // 而混入的 _$UserConfig 包含未实现的抽象 getter
 abstract class UserConfig with _$UserConfig {
   const UserConfig._();
@@ -32,7 +32,7 @@ abstract class UserConfig with _$UserConfig {
     @Default('collections') String homeWallpaperSource,
     @Default('collections') String lockWallpaperSource,
     @Default(true) bool separateHomeLock,
-    @Default(4) int preloadCount, // 预加载数�?
+    @Default(4) int preloadCount, // 预加载数�?
   }) = _UserConfig;
 
   factory UserConfig.fromJson(Map<String, dynamic> json) =>

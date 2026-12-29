@@ -32,14 +32,18 @@ class SourceList extends StatelessWidget {
         final source = sources[index];
         return ListTile(
           key: ValueKey(source.identifier),
-          tileColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.03),
+          tileColor:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.03),
           leading: _buildIcon(context, source.icon),
           title: Text(source.name,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
           subtitle: Text(
             source.identifier,
             style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.3),
                 fontSize: 11),
           ),
           onTap: () {
@@ -56,8 +60,10 @@ class SourceList extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.science_outlined),
                 tooltip: 'Test Source',
-                color:
-                    Theme.of(context).colorScheme.onSurface.withOpacity(0.54),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.54),
                 onPressed: () {
                   Navigator.push(
                     context,
@@ -72,7 +78,7 @@ class SourceList extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.54),
+                        .withValues(alpha: 0.54),
                     size: 20),
                 onPressed: () {
                   Navigator.push(
@@ -90,7 +96,7 @@ class SourceList extends StatelessWidget {
               ),
               Switch(
                 value: source.isEnabled,
-                activeColor: accentColor,
+                activeThumbColor: accentColor,
                 onChanged: (val) async {
                   await manager.toggleSource(source.identifier, val);
                   onStateChanged();
@@ -100,7 +106,7 @@ class SourceList extends StatelessWidget {
                   color: Theme.of(context)
                       .colorScheme
                       .onSurface
-                      .withOpacity(0.38)),
+                      .withValues(alpha: 0.38)),
             ],
           ),
         );
@@ -115,7 +121,7 @@ class SourceList extends StatelessWidget {
         backgroundColor: Colors.grey[900],
         title: const Text("删除插件?", style: TextStyle(color: Colors.white)),
         content: Text(
-          "确定要删�?'${plugin.name}' 吗？此操作无法撤销�?,
+          "确定要删除 '${plugin.name}' 吗？此操作无法撤销。",
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -131,7 +137,7 @@ class SourceList extends StatelessWidget {
               onStateChanged();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("已删�?${plugin.name}")),
+                  SnackBar(content: Text("已删除 ${plugin.name}")),
                 );
               }
             },

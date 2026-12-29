@@ -1,24 +1,24 @@
 import 'dart:async';
 import '../../domain/entities/wallpaper.dart';
 
-/// 分布式队列服�?(Producer-Consumer Queue)
-/// 职责�?
-/// 1. 管理消费者队�?(Waiters)
-/// 2. 管理数据缓冲�?(Buffer)
+/// 分布式队列服�?(Producer-Consumer Queue)
+/// 职责�?
+/// 1. 管理消费者队�?(Waiters)
+/// 2. 管理数据缓冲�?(Buffer)
 /// 3. 严格执行 FIFO 顺序分发
 class QueryLockService {
-  // Waiters: 等待分配结果的请求队�?
+  // Waiters: 等待分配结果的请求队�?
   static final Map<String, List<Completer<WallpaperEntity?>>> _waiters = {};
 
   // Buffer: 已获取但未分配的数据
   static final Map<String, List<WallpaperEntity>> _buffer = {};
 
-  // State: 当前 fetch 到第几页�?(用于告知 Producer)
+  // State: 当前 fetch 到第几页�?(用于告知 Producer)
   static final Map<String, int> _pageState = {};
 
   // --- API for Consumer (PluginService request) ---
 
-  /// 消费者请求一个结�?
+  /// 消费者请求一个结�?
   static Future<WallpaperEntity?> requestWaitTicket(String key) {
     print('[QLS] Requesting ticket for $key. Buffer: ${_buffer[key]?.length}');
     // 1. Check Buffer First (Fast Path)
@@ -39,7 +39,7 @@ class QueryLockService {
 
   // --- API for Producer (PluginService fetch) ---
 
-  /// 提供者投喂数�?
+  /// 提供者投喂数�?
   static void feedData(String key, List<WallpaperEntity> items, int page) {
     if (items.isEmpty) return;
 
@@ -58,19 +58,19 @@ class QueryLockService {
     _distribute(key);
   }
 
-  /// 告知 Producer 是否需要更多数�?
+  /// 告知 Producer 是否需要更多数�?
   static bool needsData(String key) {
     final waiterCount = _waiters[key]?.length ?? 0;
     final bufferCount = _buffer[key]?.length ?? 0;
     return waiterCount > bufferCount;
   }
 
-  /// 获取下一页页�?(Producer use)
+  /// 获取下一页页�?(Producer use)
   static int getNextPage(String key) {
     return (_pageState[key] ?? 0) + 1;
   }
 
-  /// 失败处理：取消所有等待�?
+  /// 失败处理：取消所有等待�?
   static void failWaiters(String key, String error) {
     print('[QLS] Failing waiters for $key: $error');
     if (_waiters.containsKey(key)) {
@@ -80,7 +80,7 @@ class QueryLockService {
     }
   }
 
-  /// 重置状�?(例如遇到空页时重�?
+  /// 重置状�?(例如遇到空页时重�?
   static void resetState(String key) {
     _buffer.remove(key);
     _pageState.remove(key);

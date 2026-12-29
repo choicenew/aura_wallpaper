@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,16 +10,16 @@ import '../infrastructure/search/search_service.dart';
 import '../infrastructure/translation/translation_service.dart';
 import '../presentation/author/wallpaper_grid_item.dart';
 
-// [NEW] Language list structure requested by user
+// Language list structure
 final List<Map<String, dynamic>> _kLanguages = [
   {'name': 'Default (Device Locale)', 'code': null},
-  {'name': '中文简�?(中国)', 'code': const Locale('zh', 'CN')},
-  {'name': '中文 (简�?', 'code': const Locale('zh')},
+  {'name': '中文简体 (中国)', 'code': const Locale('zh', 'CN')},
+  {'name': '中文 (简体)', 'code': const Locale('zh')},
   {'name': 'English', 'code': const Locale('en')},
   {'name': '繁體中文 (台湾)', 'code': const Locale('zh', 'TW')},
   {'name': '繁體中文 (香港)', 'code': const Locale('zh', 'HK')},
   {'name': '繁體中文 (澳门)', 'code': const Locale('zh', 'MO')},
-  {'name': '日本�?, 'code': const Locale('ja', 'JP')},
+  {'name': '日本語', 'code': const Locale('ja', 'JP')},
   {'name': 'العربية', 'code': const Locale('ar')},
   {'name': 'Bahasa Malaysia', 'code': const Locale('ms', 'MY')},
   {'name': 'Bahasa Indonesia', 'code': const Locale('id', 'ID')},
@@ -54,11 +55,11 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
   bool _isLoading = false;
   String? _simulateLocale;
   String? _translatedPreview;
-  Map<int, String> _titleTranslations = {};
+  final Map<int, String> _titleTranslations = {};
   dynamic _result;
   List<WallpaperEntity> _resultEntities = [];
   String? _error;
-  List<String> _logs = [];
+  final List<String> _logs = [];
 
   @override
   void dispose() {
@@ -73,10 +74,10 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
     setState(() {
       _isLoading = true;
       _result = null;
-      _resultEntities = []; // Reset entities
+      _resultEntities = [];
       _error = null;
-      _translatedPreview = null; // [NEW] Reset
-      _titleTranslations.clear(); // [NEW] Reset
+      _translatedPreview = null;
+      _titleTranslations.clear();
       _logs.add(
           '🚀 Starting test for: ${widget.plugin.name} (ID: ${widget.plugin.identifier})');
     });
@@ -91,8 +92,6 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
 
       String finalQuery = query;
 
-      // [NEW] Query Translation Logic
-      // Translate query to Plugin's DEFAULT LANGUAGE if simulateLocale is set.
       String targetTranslationLang = widget.plugin.defaultLanguage ?? 'en';
 
       if (widget.plugin.defaultLanguage == null &&
@@ -104,7 +103,6 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
       if (_simulateLocale != null && query.isNotEmpty) {
         try {
           final translationService = ref.read(translationServiceProvider);
-          // Translate FROM detected lang TO English (Plugin Language)
           final translated = await translationService.translate(query,
               targetLang: targetTranslationLang);
 
@@ -133,7 +131,6 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
             widget.plugin.identifier,
             finalQuery,
             page,
-            // 'simulate_locale': _simulateLocale, // Future support
           );
 
           if (mounted) {
@@ -141,7 +138,7 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
               _resultEntities = entities;
               _result = entities.map((e) => e.toJson()).toList();
               _logs.add(
-                  '�?Execution successful via SearchService. Got ${entities.length} entities.');
+                  '✅ Execution successful via SearchService. Got ${entities.length} entities.');
             });
 
             if (entities.isNotEmpty) {
@@ -163,7 +160,7 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
     } catch (e, stack) {
       setState(() {
         _error = e.toString();
-        _logs.add('�?Error: $e');
+        _logs.add('❌ Error: $e');
         _logs.add('Stack trace: $stack');
       });
     } finally {
@@ -177,7 +174,7 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
     final translationService = ref.read(translationServiceProvider);
     final targetLang = _simulateLocale ?? 'en';
 
-    print(
+    debugPrint(
         '🔄 [PluginTestPage] Starting Result Translation for ${items.length} items. Target: $targetLang');
 
     if (mounted) {
@@ -201,13 +198,13 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
           if (mounted) {
             setState(() {
               if (!_titleTranslations.containsKey(i)) {
-                _titleTranslations[i] = ""; // Init
+                _titleTranslations[i] = "";
               }
               _titleTranslations[i] = translatedTitle;
             });
           }
         } catch (e) {
-          print('⚠️ Title translation failed: $e');
+          debugPrint('⚠️ Title translation failed: $e');
         }
       }
 
@@ -225,23 +222,23 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
               setState(() {
                 final currentTitle = _titleTranslations[i] ?? "";
                 if (currentTitle.isNotEmpty) {
-                  _titleTranslations[i] = "$currentTitle\n🏷�?$translatedTags";
+                  _titleTranslations[i] = "$currentTitle\n🏷️ $translatedTags";
                 } else {
-                  _titleTranslations[i] = "🏷�?$translatedTags";
+                  _titleTranslations[i] = "🏷️ $translatedTags";
                 }
               });
             }
           } catch (e) {
-            print('⚠️ Tag translation failed: $e');
+            debugPrint('⚠️ Tag translation failed: $e');
           }
         }
       }
     }
 
-    print('�?[PluginTestPage] Translation loop finished.');
+    debugPrint('✅ [PluginTestPage] Translation loop finished.');
     if (mounted) {
       setState(() {
-        _logs.add('�?Result Translation Complete. Processed $maxItems items.');
+        _logs.add('✅ Result Translation Complete. Processed $maxItems items.');
       });
     }
   }
@@ -312,7 +309,7 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _simulateLocale,
+                      initialValue: _simulateLocale,
                       decoration: const InputDecoration(
                         labelText: 'Simulate System Locale',
                         border: OutlineInputBorder(),
@@ -430,23 +427,21 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
 
         return Column(
           children: [
-            // [FIX] Use Standard WallpaperGridItem
             Expanded(
               child: WallpaperGridItem(
                 wallpaper: entity,
                 onTap: () {
-                  print(
+                  debugPrint(
                       '[PluginTestPage] Tapped ${entity.title}, Headers: ${entity.httpHeaders}');
                 },
               ),
             ),
-
             if (translatedTitle != null)
               Container(
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  color: Colors.green.withOpacity(0.1),
+                  color: Colors.green.withValues(alpha: 0.1),
                   child: Text(
                     translatedTitle,
                     style: TextStyle(
@@ -513,7 +508,7 @@ class _PluginTestPageState extends ConsumerState<PluginTestPage> {
       itemCount: _logs.length,
       itemBuilder: (context, index) {
         final log = _logs[index];
-        final isError = log.startsWith('�?);
+        final isError = log.startsWith('❌');
         final isOrchestration = log.startsWith('👉') || log.startsWith('🚀');
 
         return Container(

@@ -1,0 +1,21 @@
+{
+  "id": "community.source.deviantart",
+  "name": "DeviantArt Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "version": "1.14.0",
+  "entry": "source.js",
+  "description": "DeviantArt Source",
+  "author": "Community",
+  "homepage": "https://www.deviantart.com",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "fa4ea4cc6c04cd4d5d4d1b960f18ec50e63ea632fdf102c51675671670176feb",
+  "capabilities": [
+    "search",
+    "detail",
+    "config",
+    "login"
+  ],
+  "migratedFrom": "hetu"
+}

@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:magma_ads_package/magma.dart'; // [NEW] Magma
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 import '../../../domain/engine/engine_provider.dart';
+import '../../../infrastructure/services/magma_bridge_service.dart';
 import '../../settings/config_provider.dart';
 
 class AppBannerAd extends ConsumerStatefulWidget {
@@ -75,7 +78,10 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_isVisible) return const SizedBox.shrink();
+    final tier = ref.watch(activeAdTierProvider);
+    if (!_isVisible || tier == AdTrafficTier.none) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       color: Colors.transparent,
@@ -85,8 +91,9 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd> {
         top: false,
         child: SizedBox(
           height: widget.maxHeight, // Constrain height
-          // [NEW] Magma Banner
-          child: MagmaBanner(
+          // Pyro Ads Hub Banner
+          child: AdsBanner(
+            tier: tier,
             placementId: widget.placement,
           ),
         ),

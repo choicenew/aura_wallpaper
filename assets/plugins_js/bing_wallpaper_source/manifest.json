@@ -1,0 +1,24 @@
+{
+  "id": "org.pyromagma.wallpaper.bing",
+  "name": "Bing Daily Wallpaper Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "isNsfw": false,
+  "riskLevel": "safe",
+  "baseUrl": "https://cn.bing.com",
+  "version": "1.0.0",
+  "entry": "source.js",
+  "description": "必应每日高清壁纸数据源，支持按日期探索与高清大图预览",
+  "author": "PyroMagma Team",
+  "homepage": "https://pyromagma.org",
+  "schemaVersion": "1.0.0",
+  "checksumSha256": "e62148657951bb9b9856e10b79836ec59f20d49bd669ebff48714b7e0e97acc6",
+  "capabilities": [
+    "search",
+    "explore",
+    "detail",
+    "config"
+  ],
+  "migratedFrom": "hetu"
+}

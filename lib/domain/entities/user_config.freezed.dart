@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'user_config.dart';
@@ -9,13 +9,14 @@ part of 'user_config.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
 /// @nodoc
 mixin _$UserConfig {
   String? get shadowId;
-  String get gender; // 'male', 'female', 'other'
+  String get gender;
   int get age;
   bool get enableTherapy;
   bool get enableEcoMode;
@@ -23,9 +24,9 @@ mixin _$UserConfig {
   bool get enableDND;
   String? get wallpaperAlignment;
   int get refreshIntervalMinutes;
-  String get themeMode; // 'light', 'dark', 'system'
-  String get layoutMode; // 'immersive', 'waterfall'
-  String get themeColor; // 'warm' (amber), 'cool' (cyan)
+  String get themeMode;
+  String get layoutMode;
+  String get themeColor;
   bool get enableAutoChangeHome;
   bool get enableAutoChangeLock;
   List<String> get homeCollectionIds;
@@ -50,87 +51,96 @@ mixin _$UserConfig {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as UserConfig;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is UserConfig &&
-            (identical(other.shadowId, shadowId) ||
-                other.shadowId == shadowId) &&
-            (identical(other.gender, gender) || other.gender == gender) &&
-            (identical(other.age, age) || other.age == age) &&
-            (identical(other.enableTherapy, enableTherapy) ||
-                other.enableTherapy == enableTherapy) &&
-            (identical(other.enableEcoMode, enableEcoMode) ||
-                other.enableEcoMode == enableEcoMode) &&
-            (identical(other.enableWeather, enableWeather) ||
-                other.enableWeather == enableWeather) &&
-            (identical(other.enableDND, enableDND) ||
-                other.enableDND == enableDND) &&
-            (identical(other.wallpaperAlignment, wallpaperAlignment) ||
-                other.wallpaperAlignment == wallpaperAlignment) &&
-            (identical(other.refreshIntervalMinutes, refreshIntervalMinutes) ||
-                other.refreshIntervalMinutes == refreshIntervalMinutes) &&
-            (identical(other.themeMode, themeMode) ||
-                other.themeMode == themeMode) &&
-            (identical(other.layoutMode, layoutMode) ||
-                other.layoutMode == layoutMode) &&
-            (identical(other.themeColor, themeColor) ||
-                other.themeColor == themeColor) &&
-            (identical(other.enableAutoChangeHome, enableAutoChangeHome) ||
-                other.enableAutoChangeHome == enableAutoChangeHome) &&
-            (identical(other.enableAutoChangeLock, enableAutoChangeLock) ||
-                other.enableAutoChangeLock == enableAutoChangeLock) &&
+            (identical(other.shadowId, _this.shadowId) ||
+                other.shadowId == _this.shadowId) &&
+            (identical(other.gender, _this.gender) ||
+                other.gender == _this.gender) &&
+            (identical(other.age, _this.age) || other.age == _this.age) &&
+            (identical(other.enableTherapy, _this.enableTherapy) ||
+                other.enableTherapy == _this.enableTherapy) &&
+            (identical(other.enableEcoMode, _this.enableEcoMode) ||
+                other.enableEcoMode == _this.enableEcoMode) &&
+            (identical(other.enableWeather, _this.enableWeather) ||
+                other.enableWeather == _this.enableWeather) &&
+            (identical(other.enableDND, _this.enableDND) ||
+                other.enableDND == _this.enableDND) &&
+            (identical(other.wallpaperAlignment, _this.wallpaperAlignment) ||
+                other.wallpaperAlignment == _this.wallpaperAlignment) &&
+            (identical(other.refreshIntervalMinutes,
+                    _this.refreshIntervalMinutes) ||
+                other.refreshIntervalMinutes == _this.refreshIntervalMinutes) &&
+            (identical(other.themeMode, _this.themeMode) ||
+                other.themeMode == _this.themeMode) &&
+            (identical(other.layoutMode, _this.layoutMode) ||
+                other.layoutMode == _this.layoutMode) &&
+            (identical(other.themeColor, _this.themeColor) ||
+                other.themeColor == _this.themeColor) &&
+            (identical(
+                    other.enableAutoChangeHome, _this.enableAutoChangeHome) ||
+                other.enableAutoChangeHome == _this.enableAutoChangeHome) &&
+            (identical(
+                    other.enableAutoChangeLock, _this.enableAutoChangeLock) ||
+                other.enableAutoChangeLock == _this.enableAutoChangeLock) &&
             const DeepCollectionEquality()
-                .equals(other.homeCollectionIds, homeCollectionIds) &&
+                .equals(other.homeCollectionIds, _this.homeCollectionIds) &&
             const DeepCollectionEquality()
-                .equals(other.lockCollectionIds, lockCollectionIds) &&
-            (identical(other.backupCollections, backupCollections) ||
-                other.backupCollections == backupCollections) &&
-            (identical(other.backupDownloads, backupDownloads) ||
-                other.backupDownloads == backupDownloads) &&
+                .equals(other.lockCollectionIds, _this.lockCollectionIds) &&
+            (identical(other.backupCollections, _this.backupCollections) ||
+                other.backupCollections == _this.backupCollections) &&
+            (identical(other.backupDownloads, _this.backupDownloads) ||
+                other.backupDownloads == _this.backupDownloads) &&
             const DeepCollectionEquality()
-                .equals(other.backupCollectionIds, backupCollectionIds) &&
-            (identical(other.homeWallpaperSource, homeWallpaperSource) ||
-                other.homeWallpaperSource == homeWallpaperSource) &&
-            (identical(other.lockWallpaperSource, lockWallpaperSource) ||
-                other.lockWallpaperSource == lockWallpaperSource) &&
-            (identical(other.separateHomeLock, separateHomeLock) ||
-                other.separateHomeLock == separateHomeLock) &&
-            (identical(other.preloadCount, preloadCount) ||
-                other.preloadCount == preloadCount));
+                .equals(other.backupCollectionIds, _this.backupCollectionIds) &&
+            (identical(other.homeWallpaperSource, _this.homeWallpaperSource) ||
+                other.homeWallpaperSource == _this.homeWallpaperSource) &&
+            (identical(other.lockWallpaperSource, _this.lockWallpaperSource) ||
+                other.lockWallpaperSource == _this.lockWallpaperSource) &&
+            (identical(other.separateHomeLock, _this.separateHomeLock) ||
+                other.separateHomeLock == _this.separateHomeLock) &&
+            (identical(other.preloadCount, _this.preloadCount) ||
+                other.preloadCount == _this.preloadCount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hashAll([
-        runtimeType,
-        shadowId,
-        gender,
-        age,
-        enableTherapy,
-        enableEcoMode,
-        enableWeather,
-        enableDND,
-        wallpaperAlignment,
-        refreshIntervalMinutes,
-        themeMode,
-        layoutMode,
-        themeColor,
-        enableAutoChangeHome,
-        enableAutoChangeLock,
-        const DeepCollectionEquality().hash(homeCollectionIds),
-        const DeepCollectionEquality().hash(lockCollectionIds),
-        backupCollections,
-        backupDownloads,
-        const DeepCollectionEquality().hash(backupCollectionIds),
-        homeWallpaperSource,
-        lockWallpaperSource,
-        separateHomeLock,
-        preloadCount
-      ]);
+  int get hashCode {
+    final _this = this as UserConfig;
+    return Object.hashAll([
+      runtimeType,
+      _this.shadowId,
+      _this.gender,
+      _this.age,
+      _this.enableTherapy,
+      _this.enableEcoMode,
+      _this.enableWeather,
+      _this.enableDND,
+      _this.wallpaperAlignment,
+      _this.refreshIntervalMinutes,
+      _this.themeMode,
+      _this.layoutMode,
+      _this.themeColor,
+      _this.enableAutoChangeHome,
+      _this.enableAutoChangeLock,
+      const DeepCollectionEquality().hash(_this.homeCollectionIds),
+      const DeepCollectionEquality().hash(_this.lockCollectionIds),
+      _this.backupCollections,
+      _this.backupDownloads,
+      const DeepCollectionEquality().hash(_this.backupCollectionIds),
+      _this.homeWallpaperSource,
+      _this.lockWallpaperSource,
+      _this.separateHomeLock,
+      _this.preloadCount
+    ]);
+  }
 
   @override
   String toString() {
-    return 'UserConfig(shadowId: $shadowId, gender: $gender, age: $age, enableTherapy: $enableTherapy, enableEcoMode: $enableEcoMode, enableWeather: $enableWeather, enableDND: $enableDND, wallpaperAlignment: $wallpaperAlignment, refreshIntervalMinutes: $refreshIntervalMinutes, themeMode: $themeMode, layoutMode: $layoutMode, themeColor: $themeColor, enableAutoChangeHome: $enableAutoChangeHome, enableAutoChangeLock: $enableAutoChangeLock, homeCollectionIds: $homeCollectionIds, lockCollectionIds: $lockCollectionIds, backupCollections: $backupCollections, backupDownloads: $backupDownloads, backupCollectionIds: $backupCollectionIds, homeWallpaperSource: $homeWallpaperSource, lockWallpaperSource: $lockWallpaperSource, separateHomeLock: $separateHomeLock, preloadCount: $preloadCount)';
+    final _this = this as UserConfig;
+    return 'UserConfig(shadowId: ${_this.shadowId}, gender: ${_this.gender}, age: ${_this.age}, enableTherapy: ${_this.enableTherapy}, enableEcoMode: ${_this.enableEcoMode}, enableWeather: ${_this.enableWeather}, enableDND: ${_this.enableDND}, wallpaperAlignment: ${_this.wallpaperAlignment}, refreshIntervalMinutes: ${_this.refreshIntervalMinutes}, themeMode: ${_this.themeMode}, layoutMode: ${_this.layoutMode}, themeColor: ${_this.themeColor}, enableAutoChangeHome: ${_this.enableAutoChangeHome}, enableAutoChangeLock: ${_this.enableAutoChangeLock}, homeCollectionIds: ${_this.homeCollectionIds}, lockCollectionIds: ${_this.lockCollectionIds}, backupCollections: ${_this.backupCollections}, backupDownloads: ${_this.backupDownloads}, backupCollectionIds: ${_this.backupCollectionIds}, homeWallpaperSource: ${_this.homeWallpaperSource}, lockWallpaperSource: ${_this.lockWallpaperSource}, separateHomeLock: ${_this.separateHomeLock}, preloadCount: ${_this.preloadCount})';
   }
 }
 
@@ -202,7 +212,7 @@ class _$UserConfigCopyWithImpl<$Res> implements $UserConfigCopyWith<$Res> {
     Object? separateHomeLock = null,
     Object? preloadCount = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(UserConfig(
       shadowId: freezed == shadowId
           ? _self.shadowId
           : shadowId // ignore: cast_nullable_to_non_nullable
@@ -615,11 +625,11 @@ class _UserConfig extends UserConfig {
       this.themeColor = 'warm',
       this.enableAutoChangeHome = false,
       this.enableAutoChangeLock = false,
-      final List<String> homeCollectionIds = const [],
-      final List<String> lockCollectionIds = const [],
+      List<String> homeCollectionIds = const [],
+      List<String> lockCollectionIds = const [],
       this.backupCollections = true,
       this.backupDownloads = true,
-      final List<String> backupCollectionIds = const [],
+      List<String> backupCollectionIds = const [],
       this.homeWallpaperSource = 'collections',
       this.lockWallpaperSource = 'collections',
       this.separateHomeLock = true,
@@ -636,7 +646,6 @@ class _UserConfig extends UserConfig {
   @override
   @JsonKey()
   final String gender;
-// 'male', 'female', 'other'
   @override
   @JsonKey()
   final int age;
@@ -660,15 +669,12 @@ class _UserConfig extends UserConfig {
   @override
   @JsonKey()
   final String themeMode;
-// 'light', 'dark', 'system'
   @override
   @JsonKey()
   final String layoutMode;
-// 'immersive', 'waterfall'
   @override
   @JsonKey()
   final String themeColor;
-// 'warm' (amber), 'cool' (cyan)
   @override
   @JsonKey()
   final bool enableAutoChangeHome;
@@ -771,15 +777,15 @@ class _UserConfig extends UserConfig {
             (identical(other.enableAutoChangeLock, enableAutoChangeLock) ||
                 other.enableAutoChangeLock == enableAutoChangeLock) &&
             const DeepCollectionEquality()
-                .equals(other._homeCollectionIds, _homeCollectionIds) &&
+                .equals(other.homeCollectionIds, _homeCollectionIds) &&
             const DeepCollectionEquality()
-                .equals(other._lockCollectionIds, _lockCollectionIds) &&
+                .equals(other.lockCollectionIds, _lockCollectionIds) &&
             (identical(other.backupCollections, backupCollections) ||
                 other.backupCollections == backupCollections) &&
             (identical(other.backupDownloads, backupDownloads) ||
                 other.backupDownloads == backupDownloads) &&
             const DeepCollectionEquality()
-                .equals(other._backupCollectionIds, _backupCollectionIds) &&
+                .equals(other.backupCollectionIds, _backupCollectionIds) &&
             (identical(other.homeWallpaperSource, homeWallpaperSource) ||
                 other.homeWallpaperSource == homeWallpaperSource) &&
             (identical(other.lockWallpaperSource, lockWallpaperSource) ||
@@ -792,32 +798,34 @@ class _UserConfig extends UserConfig {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hashAll([
-        runtimeType,
-        shadowId,
-        gender,
-        age,
-        enableTherapy,
-        enableEcoMode,
-        enableWeather,
-        enableDND,
-        wallpaperAlignment,
-        refreshIntervalMinutes,
-        themeMode,
-        layoutMode,
-        themeColor,
-        enableAutoChangeHome,
-        enableAutoChangeLock,
-        const DeepCollectionEquality().hash(_homeCollectionIds),
-        const DeepCollectionEquality().hash(_lockCollectionIds),
-        backupCollections,
-        backupDownloads,
-        const DeepCollectionEquality().hash(_backupCollectionIds),
-        homeWallpaperSource,
-        lockWallpaperSource,
-        separateHomeLock,
-        preloadCount
-      ]);
+  int get hashCode {
+    return Object.hashAll([
+      runtimeType,
+      shadowId,
+      gender,
+      age,
+      enableTherapy,
+      enableEcoMode,
+      enableWeather,
+      enableDND,
+      wallpaperAlignment,
+      refreshIntervalMinutes,
+      themeMode,
+      layoutMode,
+      themeColor,
+      enableAutoChangeHome,
+      enableAutoChangeLock,
+      const DeepCollectionEquality().hash(_homeCollectionIds),
+      const DeepCollectionEquality().hash(_lockCollectionIds),
+      backupCollections,
+      backupDownloads,
+      const DeepCollectionEquality().hash(_backupCollectionIds),
+      homeWallpaperSource,
+      lockWallpaperSource,
+      separateHomeLock,
+      preloadCount
+    ]);
+  }
 
   @override
   String toString() {

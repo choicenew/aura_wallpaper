@@ -49,7 +49,7 @@ class SettingsContent extends ConsumerWidget {
         ListTile(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          tileColor: colorScheme.surfaceContainerHighest.withOpacity(0.2),
+          tileColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           leading: Icon(Icons.cloud_sync, color: accentColor),
           title: Text("Cloud Sync",
               style: TextStyle(
@@ -80,7 +80,7 @@ class SettingsContent extends ConsumerWidget {
         ThemeDropdownTile(
           label: "视觉偏好",
           value: config.gender,
-          items: const {"male": "硬朗/机械", "female": "柔和/治愈", "other": "中�?自然"},
+          items: const {"male": "硬朗/机械", "female": "柔和/治愈", "other": "中性/自然"},
           onChanged: (val) => notifier.setGender(val!),
           accentColor: accentColor,
         ),
@@ -89,7 +89,7 @@ class SettingsContent extends ConsumerWidget {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text("  审美年龄�? ${config.age}�?,
+          child: Text("  审美年龄段: ${config.age}岁",
               style: TextStyle(
                   color: Theme.of(context).textTheme.bodySmall?.color,
                   fontSize: 12)),
@@ -99,7 +99,7 @@ class SettingsContent extends ConsumerWidget {
           min: 10,
           max: 60,
           divisions: 10,
-          label: '${config.age}�?,
+          label: '${config.age}岁',
           onChanged: (val) => notifier.setAge(val.toInt()),
         ),
 
@@ -108,14 +108,14 @@ class SettingsContent extends ConsumerWidget {
 
         ThemeSwitchTile(
           title: "生理补偿 (Therapy)",
-          subtitle: "高湿/低压天气自动推送视觉降温内�?,
+          subtitle: "高湿/低压天气自动推送视觉降温内容",
           value: config.enableTherapy,
           onChanged: (v) => notifier.toggleTherapyMode(v),
           accentColor: accentColor,
         ),
         ThemeSwitchTile(
-          title: "低电量生�?(Eco)",
-          subtitle: "电量<20%且未充电时强制OLED�?,
+          title: "低电量生态 (Eco)",
+          subtitle: "电量<20%且未充电时强制OLED黑",
           value: config.enableEcoMode,
           onChanged: (v) => notifier.toggleEcoMode(v),
           accentColor: accentColor,
@@ -173,7 +173,7 @@ class SettingsContent extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("  图片预加�? ${config.preloadCount}�?,
+              Text("  图片预加载: ${config.preloadCount}张",
                   style: TextStyle(
                       color: Theme.of(context).textTheme.bodySmall?.color,
                       fontSize: 12)),
@@ -191,7 +191,7 @@ class SettingsContent extends ConsumerWidget {
           min: 0,
           max: 10,
           divisions: 10,
-          label: '${config.preloadCount}�?,
+          label: '${config.preloadCount}张',
           onChanged: (val) => notifier.setPreloadCount(val.toInt()),
         ),
 

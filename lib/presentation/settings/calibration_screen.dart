@@ -90,7 +90,7 @@ class CalibrationScreen extends ConsumerWidget {
                     color: colorScheme.onSurfaceVariant, size: 16),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text("刷新间隔仅在非勿扰模式下生效。实际刷新还受算法调度影响�?,
+                  child: Text("刷新间隔仅在非勿扰模式下生效。实际刷新还受算法调度影响。",
                       style: TextStyle(
                           color: colorScheme.onSurfaceVariant, fontSize: 11)),
                 ),

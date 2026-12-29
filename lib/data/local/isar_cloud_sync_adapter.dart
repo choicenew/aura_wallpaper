@@ -1,72 +1,130 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:isar_community/isar.dart';
-import 'package:cloud_sync_package/interfaces/cloud_sync_database.dart';
+import 'package:pyro_sync_protocol/pyro_sync_protocol.dart';
 import '../models/isar_plugin_model.dart';
 import '../models/isar_wallpaper_model.dart';
 import '../models/isar_collection_model.dart';
 
-class IsarCloudSyncAdapter implements CloudSyncDatabase {
+/// Isar local database adapter implementing [SyncDataAdapter].
+class IsarCloudSyncAdapter implements SyncDataAdapter<Map<String, dynamic>> {
   final Isar isar;
 
   IsarCloudSyncAdapter(this.isar);
 
   @override
-  Future<List<List<Map<String, dynamic>>>> exportJson() async {
-    final plugins = await isar.isarPluginModels.where().exportJson();
-    final wallpapers = await isar.isarWallpaperModels.where().exportJson();
-    final collections = await isar.isarCollectionModels.where().exportJson();
-    return [plugins, wallpapers, collections];
+  SyncModuleToken get moduleToken => const SyncModuleToken('isar_local_db');
+
+  @override
+  String get moduleId => moduleToken.id;
+
+  @override
+  String get providerId => moduleId;
+
+  @override
+  Future<List<Map<String, dynamic>>> readAll() async {
+    final tables = await exportAllTables();
+    final items = <Map<String, dynamic>>[];
+    for (final entry in tables.entries) {
+      for (final row in entry.value) {
+        items.add(<String, dynamic>{
+          '_table': entry.key,
+          ...row,
+        });
+      }
+    }
+    return items;
   }
 
   @override
-  Future<void> importJson(List<List<Map<String, dynamic>>> collections) async {
+  Future<void> overwriteAll(List<dynamic> items) async {
+    final grouped = <String, List<Map<String, dynamic>>>{
+      'plugin': <Map<String, dynamic>>[],
+      'wallpaper': <Map<String, dynamic>>[],
+      'collection': <Map<String, dynamic>>[],
+    };
+
+    for (final raw in items) {
+      if (raw is! Map) continue;
+      final map = Map<String, dynamic>.from(raw);
+      final table = map.remove('_table') as String?;
+      if (table != null && grouped.containsKey(table)) {
+        grouped[table]!.add(map);
+      }
+    }
+
+    await importTables(grouped, clearBeforeInsert: true);
+  }
+
+  @override
+  Stream<Map<String, dynamic>> watchChanges() {
+    final subscriptions = <StreamSubscription<void>>[];
+    late final StreamController<Map<String, dynamic>> controller;
+
+    void emitTable(String table) {
+      controller.add(<String, dynamic>{
+        '_table': table,
+        'updatedAt': DateTime.now().toIso8601String(),
+      });
+    }
+
+    controller = StreamController<Map<String, dynamic>>.broadcast(
+      onListen: () {
+        subscriptions.add(
+          isar.isarPluginModels.watchLazy().listen((_) => emitTable('plugin')),
+        );
+        subscriptions.add(
+          isar.isarWallpaperModels
+              .watchLazy()
+              .listen((_) => emitTable('wallpaper')),
+        );
+        subscriptions.add(
+          isar.isarCollectionModels
+              .watchLazy()
+              .listen((_) => emitTable('collection')),
+        );
+      },
+      onCancel: () async {
+        for (final sub in subscriptions) {
+          await sub.cancel();
+        }
+        subscriptions.clear();
+      },
+    );
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> upsert(Map<String, dynamic> item) async {
+    final map = Map<String, dynamic>.from(item);
+    final table = map.remove('_table') as String?;
+    if (table == null) return;
+
     await isar.writeTxn(() async {
-      await isar.isarPluginModels.clear();
-      await isar.isarWallpaperModels.clear();
-      await isar.isarCollectionModels.clear();
-      if (collections.isNotEmpty)
-        await isar.isarPluginModels.importJson(collections[0]);
-      if (collections.length > 1)
-        await isar.isarWallpaperModels.importJson(collections[1]);
-      if (collections.length > 2)
-        await isar.isarCollectionModels.importJson(collections[2]);
+      switch (table) {
+        case 'plugin':
+          await isar.isarPluginModels.importJson([map]);
+          break;
+        case 'wallpaper':
+          await isar.isarWallpaperModels.importJson([map]);
+          break;
+        case 'collection':
+          await isar.isarCollectionModels.importJson([map]);
+          break;
+      }
     });
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getAllRules() async {
-    // Mapping 'Rules' to 'Collections' or generic data for now,
-    // but BackupRestoreService seems to use this for specific rule tables.
-    // For Aura Wallpaper, we might map this to Plugin configurations or similar.
-    // Returning empty or just plugins.
-    return await isar.isarPluginModels.where().exportJson();
-  }
+  Map<String, dynamic> toJson(Map<String, dynamic> item) =>
+      Map<String, dynamic>.from(item);
 
   @override
-  Future<void> clearRules() async {
-    await isar.writeTxn(() async {
-      await isar.isarPluginModels.clear();
-    });
-  }
+  Map<String, dynamic> fromJson(Map<String, dynamic> json) =>
+      Map<String, dynamic>.from(json);
 
-  @override
-  Future<void> putRules(List<Map<String, dynamic>> rules) async {
-    await isar.writeTxn(() async {
-      await isar.isarPluginModels.importJson(rules);
-    });
-  }
-
-  @override
-  Future<void> customStatement(String statement) async {
-    // Isar doesn't support generic SQL statements in the same way SQLite does.
-    // VACUUM INTO is SQLite specific.
-    // For Isar, we use copyToFile.
-    throw UnimplementedError('Isar does not support custom SQL statements');
-  }
-
-  @override
   Future<void> createDatabaseSnapshot(String destinationPath) async {
-    // Remove if exists
     final file = File(destinationPath);
     if (await file.exists()) {
       await file.delete();
@@ -74,30 +132,30 @@ class IsarCloudSyncAdapter implements CloudSyncDatabase {
     await isar.copyToFile(destinationPath);
   }
 
-  @override
-  Future<void> restoreDatabaseSnapshot(String sourcePath) async {
-    // Isar restoration typically involves closing the Isar instance,
-    // replacing the file, and re-opening.
-    // Since this adapter holds an open instance, it's tricky.
-    // Best effort: Validate file exists.
-    // The actual replacement implies restarting the app or re-initializing Isar.
-    throw UnimplementedError(
-        'Hot restore of Isar database snapshot is not supported. Please restart app after replacing files.');
-  }
-
-  @override
   Future<Map<String, List<Map<String, dynamic>>>> exportAllTables({
     List<String>? includeTables,
     List<String>? excludeTables,
   }) async {
     final map = <String, List<Map<String, dynamic>>>{};
-    map['plugin'] = await isar.isarPluginModels.where().exportJson();
-    map['wallpaper'] = await isar.isarWallpaperModels.where().exportJson();
-    map['collection'] = await isar.isarCollectionModels.where().exportJson();
+
+    bool shouldInclude(String name) {
+      if (includeTables != null && !includeTables.contains(name)) return false;
+      if (excludeTables != null && excludeTables.contains(name)) return false;
+      return true;
+    }
+
+    if (shouldInclude('plugin')) {
+      map['plugin'] = await isar.isarPluginModels.where().exportJson();
+    }
+    if (shouldInclude('wallpaper')) {
+      map['wallpaper'] = await isar.isarWallpaperModels.where().exportJson();
+    }
+    if (shouldInclude('collection')) {
+      map['collection'] = await isar.isarCollectionModels.where().exportJson();
+    }
     return map;
   }
 
-  @override
   Future<void> importTables(
     Map<String, List<Map<String, dynamic>>> data, {
     bool clearBeforeInsert = true,

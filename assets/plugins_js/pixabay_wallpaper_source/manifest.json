@@ -1,0 +1,23 @@
+{
+  "id": "org.pyromagma.wallpaper.pixabay",
+  "name": "Pixabay Wallpaper Source",
+  "protocol": "js",
+  "contentType": "wallpaper",
+  "defaultLanguage": "en",
+  "isNsfw": false,
+  "riskLevel": "safe",
+  "baseUrl": "https://pixabay.com/api/",
+  "version": "1.0.3",
+  "entry": "source.js",
+  "description": "Stunning free images and high-resolution wallpapers from Pixabay",
+  "author": "PyroMagma Team",
+  "homepage": "https://pixabay.com",
+  "schemaVersion": "1.0.0",
+  "capabilities": [
+    "search",
+    "explore",
+    "detail",
+    "config"
+  ],
+  "migratedFrom": "hetu"
+}

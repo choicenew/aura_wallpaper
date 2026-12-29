@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../settings/config_provider.dart';
-import 'package:cloud_sync_package/cloud_sync_package.dart';
+import 'package:pyro_config_local/pyro_config_local.dart';
 
 class ShadowSystemScreen extends ConsumerStatefulWidget {
   const ShadowSystemScreen({super.key});
@@ -16,8 +16,9 @@ class _ShadowSystemScreenState extends ConsumerState<ShadowSystemScreen> {
   Future<void> _handleBackup() async {
     setState(() => _isSyncing = true);
     try {
-      final service = ref.read(backupRestoreServiceProvider);
-      await service.performBackup();
+      final service = ref.read(configBackupServiceProvider);
+      await service.initialize();
+      await service.backupAllConfigs();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Backup successful!')),
@@ -37,8 +38,13 @@ class _ShadowSystemScreenState extends ConsumerState<ShadowSystemScreen> {
   Future<void> _handleRestore() async {
     setState(() => _isSyncing = true);
     try {
-      final service = ref.read(backupRestoreServiceProvider);
-      await service.performRestore();
+      final service = ref.read(configBackupServiceProvider);
+      await service.initialize();
+      final versions = await service.getBackupVersions();
+      if (versions.isEmpty) {
+        throw StateError('No backup found.');
+      }
+      await service.restoreAllConfigs(versions.last['path'] as String);
       // Force refresh config after restore
       await ref.read(configProvider.notifier).loadConfig();
       if (mounted) {

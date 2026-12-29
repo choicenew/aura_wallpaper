@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -13,21 +14,19 @@ import '../../domain/repository/plugin_repository.dart';
 
 class BootstrapService {
   final PluginRepository _repository;
-  // Updated key to force re-run for auto-discovery. Change this during dev to force reset.
-  static const String _bootstrapKey = 'bootstrapped_v5085_packages';
+  static const String _bootstrapKey = 'bootstrapped_v6000_js_plugins';
 
   BootstrapService(this._repository);
 
-  /// Auto-discovers and installs plugins (both Single File & Packages)
+  /// Auto-discovers and installs bundled Flutter JS plugins from `assets/plugins_js/`.
   Future<void> seedDefaultPlugins() async {
     final prefs = await SharedPreferences.getInstance();
-    // Update key to force refresh for new package structure
     if (prefs.getBool(_bootstrapKey) ?? false) {
-      print('[Bootstrap] Already bootstrapped ($_bootstrapKey).');
+      debugPrint('[Bootstrap] Already bootstrapped ($_bootstrapKey).');
       return;
     }
 
-    print("üöÄ [Bootstrap] Auto-discovering plugins...");
+    debugPrint('[Bootstrap] Auto-discovering JS plugins...');
 
     final dir = await getApplicationDocumentsDirectory();
     final pluginRoot = Directory(p.join(dir.path, 'plugins'));
@@ -36,144 +35,71 @@ class BootstrapService {
     }
 
     try {
-      // 1. Load Asset Manifest
-      final manifestContent = await rootBundle.loadString('AssetManifest.json');
-      final Map<String, dynamic> manifestMap = jsonDecode(manifestContent);
-      final allAssets = manifestMap.keys.toList();
+      final assetManifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final allAssets = assetManifest.listAssets();
 
-      // Track processed assets to avoid double-installing
-      final Set<String> processedAssets = {};
+      final manifestPaths = allAssets.where(
+        (k) => k.startsWith('assets/plugins_js/') && k.endsWith('/manifest.json'),
+      );
 
-      // --- A. Discovery: Packages (contain plugin.json) ---
-      final packageconfigPaths =
-          allAssets.where((k) => k.endsWith('/plugin.json'));
-
-      for (final configPath in packageconfigPaths) {
+      for (final manifestPath in manifestPaths) {
         try {
-          // Read metadata
-          final jsonContent = await rootBundle.loadString(configPath);
-          final metadata = jsonDecode(jsonContent);
+          final jsonContent = await rootBundle.loadString(manifestPath);
+          final metadata = jsonDecode(jsonContent) as Map<String, dynamic>;
 
-          final id = metadata['id'] ??
-              metadata['name']?.toLowerCase().replaceAll(' ', '_');
-          // Important: Get directory prefix (e.g. assets/scripts/strategies/smart_strategy/)
+          final id = metadata['id']?.toString();
+          if (id == null || id.isEmpty) continue;
+
           final packageAssetPrefix =
-              configPath.substring(0, configPath.lastIndexOf('/') + 1);
-
-          if (id == null) continue;
-
-          print("Ôø?[Bootstrap] Found Package: ${metadata['name']} ($id)");
-
-          // Create Package Directory
+              manifestPath.substring(0, manifestPath.lastIndexOf('/') + 1);
           final targetDir = Directory(p.join(pluginRoot.path, id));
           if (!await targetDir.exists()) {
             await targetDir.create(recursive: true);
           }
 
-          // Find all assets belonging to this package
           final packageAssets =
               allAssets.where((k) => k.startsWith(packageAssetPrefix));
 
           for (final asset in packageAssets) {
-            // Calculate relative path (e.g. src/neural_net.ht)
             final relativePath = asset.substring(packageAssetPrefix.length);
             if (relativePath.isEmpty) continue;
 
-            // Load and Write
             final content = await rootBundle.loadString(asset);
             final targetFile = File(p.join(targetDir.path, relativePath));
-
             if (!await targetFile.parent.exists()) {
               await targetFile.parent.create(recursive: true);
             }
             await targetFile.writeAsString(content);
-            processedAssets.add(asset); // Mark as done
           }
-
-          // Register in DB
-          // Path points to the Entry Point file
-          final entryPoint = metadata['entryPoint'] ?? 'plugin.ht';
-          final mainScriptPath = p.join(targetDir.path, entryPoint);
-
-          final plugin = PluginEntity(
-              identifier: id,
-              name: metadata['name'],
-              type: metadata['type'] ??
-                  'STRATEGY', // Default to Strategy for packages currently
-              path: mainScriptPath,
-              isEnabled: true,
-              version: metadata['version'] ?? '1.0.0',
-              description: metadata['description'],
-              configJson: null, // Config loaded dynamically usually
-              maxPreload: metadata['maxPreload'] // Optional
-              );
-          await _repository.savePlugin(plugin);
-          print("  ‚ú?Installed Package: $id");
-        } catch (e) {
-          print("  ‚ù?Failed package install ($configPath): $e");
-        }
-      }
-
-      // --- B. Discovery: Legacy Single Files (*.ht) ---
-      final legacyScripts = allAssets.where((key) =>
-              key.startsWith('assets/scripts/') &&
-              key.endsWith('.ht') &&
-              !processedAssets
-                  .contains(key) // Skip files already installed as packages
-          );
-
-      for (final assetPath in legacyScripts) {
-        try {
-          final code = await rootBundle.loadString(assetPath);
-
-          // Regex Extraction (Legacy)
-          final id = _extractVar(code, 'id');
-          final name = _extractVar(code, 'name') ?? 'Unknown Plugin';
-          final type = _extractVar(code, 'type') ??
-              (code.contains('class Source') ? 'SOURCE' : 'STRATEGY');
-
-          if (id == null) continue;
-
-          // Write Flattened File
-          final filename = "$id.ht";
-          final filePath = p.join(pluginRoot.path, filename);
-          await File(filePath).writeAsString(code);
 
           final plugin = PluginEntity(
             identifier: id,
-            name: name,
-            type: type,
-            path: filePath,
+            name: metadata['name']?.toString() ?? id,
+            type: 'SOURCE',
+            path: targetDir.path,
             isEnabled: true,
-            version: _extractVar(code, 'version') ?? '1.0.0',
-            description: _extractVar(code, 'description'),
-            configJson: null,
+            version: metadata['version']?.toString() ?? '1.0.0',
+            description: metadata['description']?.toString(),
+            configJson: jsonEncode(<String, dynamic>{
+              'protocol': metadata['protocol'] ?? 'js',
+              'entry': metadata['entry'] ?? 'source.js',
+              if (metadata['checksumSha256'] != null)
+                'checksumSha256': metadata['checksumSha256'],
+              if (metadata['baseUrl'] != null) 'baseUrl': metadata['baseUrl'],
+            }),
           );
-
           await _repository.savePlugin(plugin);
-          print("‚ú?[Bootstrap] Installed Legacy: $name");
+          debugPrint('[Bootstrap] Installed JS plugin: $id');
         } catch (e) {
-          print("‚ù?[Bootstrap] Failed legacy ($assetPath): $e");
+          debugPrint('[Bootstrap] Failed JS plugin install ($manifestPath): $e');
         }
       }
 
       await prefs.setBool(_bootstrapKey, true);
-      print('[Bootstrap] ‚ú?All plugins synced.');
+      debugPrint('[Bootstrap] All JS plugins synced.');
     } catch (e) {
-      print("‚ù?[Bootstrap] Critical Failure: $e");
+      debugPrint('[Bootstrap] Critical Failure: $e');
     }
-  }
-
-  String? _extractVar(String code, String varName) {
-    final regex = RegExp(r"var\s+" +
-        RegExp.escape(varName) +
-        r"\s*=\s*['" +
-        '"' +
-        r"](.*?)['" +
-        '"' +
-        r"]");
-    final match = regex.firstMatch(code);
-    return match?.group(1);
   }
 }
 

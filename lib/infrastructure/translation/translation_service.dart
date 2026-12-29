@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:translation_engine/translation_engine.dart'
-    as translation_engine;
+import 'package:pyro_api_translate/pyro_api_translate.dart'
+    as api_translate;
 
 part 'translation_service.g.dart';
 
@@ -12,16 +13,16 @@ TranslationService translationService(Ref ref) {
 /// [Infrastructure Layer] Translation Proxy Service
 ///
 /// This service acts as a bridge between the main application and the
-/// unified `translation_engine` package. It manages the configuration
-/// and exposes the core `translate` capability to the app and Hetu plugins.
+/// unified `pyro_api_translate` package. It manages the configuration
+/// and exposes the core `translate` capability to the app and JS plugins.
 class TranslationService {
-  late final translation_engine.TranslationService _engine;
+  late final api_translate.TranslationService _engine;
 
   TranslationService() {
     // Initialize the engine with default configuration.
     // In the future, we can map App Settings to TranslationConfig here.
-    _engine = translation_engine.TranslationService(
-      config: const translation_engine.TranslationConfig(
+    _engine = api_translate.TranslationService(
+      config: const api_translate.TranslationConfig(
           // Default configs map to:
           // - Primary: Google
           // - Fallback strategy handled by engine
@@ -39,10 +40,7 @@ class TranslationService {
       {String? targetLang, String sourceLang = 'auto'}) async {
     if (text.isEmpty) return text;
 
-    // [MOD] Default to system locale if not provided, instead of hardcoded 'zh-cn'
-    // Note: In real app, we might want to use platform locale or app setting.
-    // For now, let's default to 'en' or leave it to the caller to specify.
-    // Actually, let's use 'en' as a safe default if null.
+    // Default to 'en' if not provided.
     final finalTarget = targetLang ?? 'en';
 
     try {
@@ -55,11 +53,11 @@ class TranslationService {
         sourceLanguage: sourceLang,
       );
 
-      print(
+      debugPrint(
           '[TranslationProxy] Translated: "$text" -> "$result" ($sourceLang->$finalTarget)');
       return result;
     } catch (e) {
-      print('[TranslationProxy] Error: $e');
+      debugPrint('[TranslationProxy] Error: $e');
       // Fail gracefully by returning original text
       return text;
     }

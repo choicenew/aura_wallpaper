@@ -10,12 +10,12 @@ part of 'search_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(searchService)
-const searchServiceProvider = SearchServiceProvider._();
+final searchServiceProvider = SearchServiceProvider._();
 
 final class SearchServiceProvider
     extends $FunctionalProvider<SearchService, SearchService, SearchService>
     with $Provider<SearchService> {
-  const SearchServiceProvider._()
+  SearchServiceProvider._()
       : super(
           from: null,
           argument: null,
@@ -48,4 +48,4 @@ final class SearchServiceProvider
   }
 }
 
-String _$searchServiceHash() => r'0ed922327e8dc12c99238ae34439ff2609bb6b4a';
+String _$searchServiceHash() => r'322b1775ff429ab59988ce24eab316917976f6e0';

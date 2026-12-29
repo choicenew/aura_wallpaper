@@ -10,12 +10,12 @@ part of 'webview_service.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(webViewService)
-const webViewServiceProvider = WebViewServiceProvider._();
+final webViewServiceProvider = WebViewServiceProvider._();
 
 final class WebViewServiceProvider
     extends $FunctionalProvider<WebViewService, WebViewService, WebViewService>
     with $Provider<WebViewService> {
-  const WebViewServiceProvider._()
+  WebViewServiceProvider._()
       : super(
           from: null,
           argument: null,

@@ -1,12 +1,20 @@
-import 'package:magma_ads_package/magma.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 
-MagmaConfig get defaultMagmaConfig => const MagmaConfig(
+AdsConfig get defaultAdsConfig => const AdsConfig(
       admobAppId: AdConstants.admobAppId,
       admobBannerId: AdConstants.bannerId,
-      // admobInterstitialId: AdConstants.interstitialId, // Add if Magma supports it
+      admobAdaptiveBannerId: AdConstants.adaptiveBannerId,
+      admobInterstitialId: AdConstants.interstitialId,
+      admobRewardedInterstitialId: AdConstants.rewardedInterstitialId,
+      admobRewardedId: AdConstants.rewardedId,
+      admobNativeId: AdConstants.nativeId,
+      admobAppOpenId: AdConstants.appOpenId,
       // Unity Config
       unityGameIdAndroid: AdConstants.unityGameIdAndroid,
       unityGameIdIos: AdConstants.unityGameIdIos,
+      unityBannerId: AdConstants.unityBannerPlacementId,
+      unityInterstitialId: AdConstants.unityInterstitialPlacementId,
+      unityRewardedId: AdConstants.unityRewardedPlacementId,
       // AppLovin Config (Assume similar constants exist or add placeholders)
       appLovinBannerId: 'TODO_APPLOVIN_ID',
       testMode: true, // Start with test mode
