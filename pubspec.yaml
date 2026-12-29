@@ -78,28 +78,17 @@ dependencies:
   magma_ads_package:
     path: packages/magma_ads_package
   pyro_wallpaper_models:
-    git:
-      url: https://github.com/choicenew/packages.git
-      path: wallpaper/pyro_wallpaper_models
+    path: ../packages/wallpaper/pyro_wallpaper_models
   pyro_media_models:
-    git:
-      url: https://github.com/choicenew/pyro-media-models.git
+    path: ../packages/media/pyro_media_models
   pyro_central_database_protocol:
-    git:
-      url: https://github.com/choicenew/packages.git
-      path: database/pyro_central_database_protocol
+    path: ../packages/database/pyro_central_database_protocol
   pyro_central_database_hub:
-    git:
-      url: https://github.com/choicenew/packages.git
-      path: database/pyro_central_database_hub
+    path: ../packages/database/pyro_central_database_hub
   pyro_js_plugin_core:
-    git:
-      url: https://github.com/choicenew/packages.git
-      path: source/pyro_js_plugin_core
+    path: ../packages/source/pyro_js_plugin_core
   pyro_source_js:
-    git:
-      url: https://github.com/choicenew/packages.git
-      path: source/pyro_source_js
+    path: ../packages/source/pyro_source_js
   world_flags: ^2.9.1
 
 dependency_overrides:
