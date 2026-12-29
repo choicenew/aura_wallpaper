@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:aura_remote_config/aura_remote_config.dart';
+import 'package:pyro_config_remote/pyro_config_remote.dart';
 import 'package:aura_wallpaper/config/app_constants.dart';
 import 'package:aura_wallpaper/config/ad_config.dart';
 

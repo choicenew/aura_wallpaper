@@ -81,6 +81,10 @@ dependencies:
     path: ../packages/sync/pyro_sync_protocol
   pyro_api_translate:
     path: ../packages/translation/pyro_api_translate
+  pyro_algorithm_recommend:
+    path: ../packages/algorithms/pyro_algorithm_recommend
+  pyro_atmosphere_protocol:
+    path: ../packages/atmosphere/pyro_atmosphere_protocol
 
 dependency_overrides:
   intl: any
