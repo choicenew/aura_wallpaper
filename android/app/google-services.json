@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "244601871714",
+    "project_id": "aurawallpaper-edba8",
+    "storage_bucket": "aurawallpaper-edba8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:244601871714:android:81fb662ec2011303c8203b",
+        "android_client_info": {
+          "package_name": "com.yours.aura_wallpaper"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2V97OR10-BJAzZyMieSN8hKw1K0b7DmE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      },
+      "admob_app_id": "ca-app-pub-7500321599129263~2277339236"
+    }
+  ],
+  "configuration_version": "1"
+}

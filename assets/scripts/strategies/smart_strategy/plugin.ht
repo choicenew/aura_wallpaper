@@ -1,0 +1,177 @@
+// [Architecture] Independent Bindings (Standard Lib Style)
+import 'module:battery' as Battery;
+import 'module:weather' as Weather;
+import 'module:network' as Network;
+import 'module:usage' as Usage;
+import 'module:motion' as Motion;
+// import 'module:location' // Not used directly in this logic yet
+
+import 'module:src/neural_net.ht' as NeuralKernel; // [Kernel] Neural Engine
+
+// Local Type Aliases
+var NeuralNet = NeuralKernel.NeuralNet;
+var Neuron = NeuralKernel.Neuron;
+
+class Strategy {
+  // Config Schema (Restored Full Legacy Support)
+  fun getConfigSchema() {
+    return [
+      { "key": "enable_neural", "label": "Enable Neural Engine", "type": "bool", "default": true },
+      // Legacy: Eco
+      { "key": "eco_threshold", "label": "Eco Mode Threshold (%)", "type": "slider", "min": 5, "max": 50, "default": 20 },
+      // Legacy: Therapy
+      { "key": "therapy_threshold", "label": "Therapy Trigger (Hours)", "type": "slider", "min": 1, "max": 12, "default": 4 },
+      // Legacy: Sleep
+      { "key": "sleep_start", "label": "Sleep Mode Start", "type": "time", "default": "23:00" },
+      // Legacy: Network
+      { "key": "enable_network", "label": "Allow Network Fallback", "type": "bool", "default": true },
+      // Legacy: Simple Mode
+      { "key": "simple_mode", "label": "Simple Mode (Shuffle)", "type": "bool", "default": false },
+      // Legacy: Whitelist
+      { "key": "allowed_collections", "label": "Allowed Collections", "type": "collections", "default": [] },
+      // Legacy: Weather
+      { "key": "weather_cozy_rain", "label": "Use 'Cozy' mode for Rain", "type": "bool", "default": true },
+      // Legacy: Motion
+      { "key": "motion_sensitivity", "label": "Motion Sensitivity", "type": "slider", "min": 50, "max": 300, "default": 150 }
+    ]
+  }
+
+  // Main Decision Function
+  fun decide(config) {
+    // 0. Simple Mode Override (Hard Rules)
+    if (config['simple_mode'] == true) {
+      return {
+        'mode': 'simple',
+        'source': 'local',
+        'action': 'SHUFFLE',
+        'constraints': { 'allowed_collections': config['allowed_collections'] ?? [] }
+      }
+    }
+
+    if (!config["enable_neural"]) {
+      return _legacyLogic(config)
+    }
+
+    // 1. Build the Brain
+    var brain = NeuralNet()
+    
+    // --- Neuron 1: Resource (Surival) ---
+    var ecoThreshold = (config["eco_threshold"] ?? 20) / 100.0
+    var resourceNeuron = Neuron("Resource", {
+      "battery_inverse": 10.0, 
+      "power_save": 5.0
+    }, -5.0) 
+    brain.addNeuron(resourceNeuron)
+
+    // --- Neuron 2: BioProtection (Therapy) ---
+    var therapyHours = config['therapy_threshold'] ?? 4
+    var cozyRain = config['weather_cozy_rain'] ?? true
+    var bioNeuron = Neuron("BioProtection", {
+      "rain": cozyRain ? 8.0 : 4.0, // Configurable sensitivity
+      "snow": 8.0,
+      "aqi": 0.05, 
+      "uv": 0.5,
+      "usage_fatigue": 2.0 // Response to high usage
+    }, -4.0)
+    brain.addNeuron(bioNeuron)
+
+    // --- Neuron 3: Immersion (Flow) ---
+    var motionSens = (350 - (config['motion_sensitivity'] ?? 150)) / 100.0 // Inverse: Lower thresh = Higher sens
+    var immersionNeuron = Neuron("Immersion", {
+      "wifi": 2.0,
+      "screen_on": 1.0, 
+      "motion_intensity": motionSens // Configurable sensitivity
+    }, -2.0)
+    brain.addNeuron(immersionNeuron)
+
+    // 2. Fetch & Normalize Incoming Data
+    var inputs = _gatherInputs(config, therapyHours)
+    
+    // 3. Forward Propagation
+    var signals = brain.forward(inputs)
+    
+    // 4. Arbitration
+    return _arbitrate(signals, config)
+  }
+
+  // Data Gathering
+  fun _gatherInputs(config, therapyLimit) {
+    var battery = Battery.level 
+    var weather = Weather.fetch()
+    var net = Network.type 
+    
+    // Usage Map -> Total Minutes
+    var usageMap = Usage.getTodayUsage() 
+    var usage = 0.0
+    for (var k in usageMap.keys) {
+      usage = usage + (usageMap[k] ?? 0.0)
+    }
+
+    var motion = Motion.getAccelerometer()
+    var mag = 0.0
+    if (motion != null) {
+       mag = (motion['x']*motion['x'] + motion['y']*motion['y'] + motion['z']*motion['z'])
+    }
+    
+    return {
+      "battery_inverse": (100.0 - battery) / 100.0,
+      "power_save": Battery.saveMode ? 1.0 : 0.0,
+      
+      "rain": (weather["weather"]["current"]["rain"] ?? 0.0) > 0 ? 1.0 : 0.0,
+      "snow": (weather["weather"]["current"]["snow"] ?? 0.0) > 0 ? 1.0 : 0.0,
+      "aqi":  (weather["air_quality"]["current"]["aqi_us"] ?? 0.0) / 200.0,
+      "uv":   (weather["weather"]["current"]["uv_index"] ?? 0.0) / 10.0,
+      "usage_fatigue": (usage / therapyLimit), // >1.0 means tired
+      
+      "wifi": net == 'wifi' ? 1.0 : 0.0,
+      "screen_on": 1.0, 
+      "motion_intensity": mag / 100.0
+    }
+  }
+
+  // Final Decision Logic
+  fun _arbitrate(signals, config) {
+    var sEco = signals["Resource"]
+    var sBio = signals["BioProtection"]
+    var sFlow = signals["Immersion"]
+    
+    var allowedCols = config['allowed_collections'] ?? []
+    var allowNet = config['enable_network'] ?? true
+
+    // Rule 1: Survival First
+    if (sEco > 0.8) {
+      return { 
+        "action": "SHUFFLE", 
+        "mode": "eco",
+        "constraints": { 
+          "brightness": 20, 
+          "allowed_collections": allowedCols 
+        }
+      }
+    }
+
+    // Rule 2: Therapy Mode
+    if (sBio > 0.6 && sBio > sFlow) {
+      return {
+        "action": "FETCH",
+        "source": allowNet ? "network" : "local",
+        "tags": ["calm", "indoor", "fireplace", "minimalist"],
+        "mode": "therapy",
+        "constraints": { "allowed_collections": allowedCols }
+      }
+    }
+
+    // Rule 3: Default Flow
+    return {
+      "action": "FETCH",
+      "source": allowNet ? "network" : "local",
+      "tags": ["random", "aesthetic", "4k"],
+      "mode": "flow",
+      "constraints": { "allowed_collections": allowedCols }
+    }
+  }
+  
+  fun _legacyLogic(config) {
+     return { "action": "FETCH", "source": "network", "tags": ["nature"] }
+  }
+}

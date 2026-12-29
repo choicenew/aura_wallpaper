@@ -1,0 +1,366 @@
+// Standard Imports
+import 'module:host_webview' as webview;
+import 'module:crypto' as crypto;
+// [Architecture] Independent Binding
+import 'module:http' as http;
+import 'module:host_html' as html;
+import 'module:regex' as regex;
+
+import 'module:user' as user;
+import 'module:storage' as storage;
+import 'module:translate' as translate;
+
+// Type Aliases
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var Crypto = crypto.Crypto;
+var Regex = regex.Regex;
+var User = user.User;
+var Storage = storage.Storage;
+var Translate = translate.Translate; // Bind Translate class
+
+class Source {
+  var id = 'community.source.artstation';
+  var version = '1.0.16'; // Bump version
+  var name = 'ArtStation';
+  var description = 'ArtStation artwork source (API mode)';
+  var author = 'Community';
+  var icon = 'https://www.artstation.com/assets/favicon.ico';
+  
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'description': description,
+      'author': author,
+      'icon': icon,
+      'languages': ['en'], // NEW: Explicitly declare English support
+      'default_language': 'en' // NEW: Default language is English
+    };
+  }
+
+  var client;
+
+  fun init(context) {
+    // Android Webview-like Headers to pass WAF/403
+    var options = http.HttpBaseOptions(
+      headers: {
+        'authority': 'www.artstation.com',
+        'accept': 'application/json, text/plain, */*',
+        'accept-language': 'en-US,en;q=0.9',
+      
+  
+      },
+      responseHeadersToRemove: [
+        'x-frame-options',
+        'content-security-policy'
+      ],
+      requestDelayMs: 200
+    );
+    
+    client = http.HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "Base URL",
+        "default": "https://www.artstation.com",
+        "hint": "ArtStation base URL"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': webview.Webview.getUserAgent(), // Prefix webview
+          'accept': 'application/json, text/plain, */*',
+          'accept-language': 'en-US,en;q=0.9',
+          'accept-encoding': 'gzip, deflate, br',
+        }
+      },
+      {
+        "key": "sorting",
+        "type": "text",
+        "label": "Sorting",
+        "default": "trending",
+        "hint": "Sort order: recent, trending, popular"
+      },
+      {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Allow NSFW",
+        "default": false
+      },
+      {
+        "key": "login_url",
+        "type": "login_button", // [FIX] Render as Button
+        "default": "https://www.artstation.com/login"
+      },
+      {
+         'key': 'auth_interception',
+         'type': 'hidden',
+         'default': {
+             'url_contains': 'artstation.com',
+             'cookies': ['auth_token', 'remember_user_token'], // Example interception
+             'mode': 'cookie'
+         }
+      },
+      {
+        'key': 'max_preload',
+        'type': 'number', 
+        'label': 'Max Preload Count',
+        'default': 5,
+        'hint': 'Limit to avoid blocking (0 = system default)'
+      }
+    ];
+  }
+
+  async fun search(query, page, {config}) {
+    // 使用严格的 if/else 分支，避免逻辑混淆
+    
+    // Define authorName at function scope to satisfy Hetu interpreter scoping/closure rules
+    var authorName = '';
+
+    // =============================================================
+    // logic 1: Standard Search (首页/关键词搜索)
+    // 条件：query 不以 'author:' 开头
+    // API: v2/search/projects.json
+    // =============================================================
+    if (query.indexOf('author:') != 0) {
+      
+      var queryParams = {
+        'page': page.toString(),
+        'per_page': '30', 
+        'sorting': 'trending', 
+      };
+      
+      if (query != null && query != '' && query != 'ArtStation') {
+        queryParams['query'] = query; 
+        queryParams['sorting'] = 'date'; 
+        
+        // [TEST] Demonstrate explicit translation in plugin script
+        // Note: The host already auto-translates query if languages don't match, 
+        // but here we show how to use the module manually.
+        // var zh = await Translate.translate(query, target: 'zh-cn');
+        // debugPrint('[ArtStation Script] Translated query back to CN for fun: ' + zh);
+      }
+      
+      var searchResponse = await client.get_req('https://www.artstation.com/api/v2/search/projects.json', 
+                            queryParameters: queryParams);
+        
+      if (searchResponse.statusCode != 200) return [];
+      
+      var jsonData = searchResponse.data;
+      var projects = jsonData['data'];
+      
+      if (projects == null || projects.length == 0) return [];
+      
+      var results = [];
+      for (var i = 0; i < projects.length; i++) {
+        var project = projects[i];
+        var hashId = project['hash_id'];
+        var rawUrl = project['smaller_square_cover_url'] ?? project['cover_url'];
+        
+        if (hashId != null && rawUrl != null && rawUrl != '') {
+          var resultItem = Map();
+          resultItem['id'] = hashId;
+          
+          var largeUrl = rawUrl.replaceAll('smaller_square', 'large');
+          largeUrl = largeUrl.replaceAll('squares', 'large'); 
+          
+          // [FIX] Strip timestamp segment (e.g. /20260105085604/)
+          // Use standard string as Hetu might not support raw strings here
+          largeUrl = largeUrl.replaceAll(Regex('\\/\\d{14}\\/large'), '/large');
+          
+          resultItem['url'] = largeUrl;
+          resultItem['thumbnail'] = rawUrl; 
+          resultItem['title'] = project['title'] ?? 'Untitled';
+          resultItem['originUrl'] = project['permalink'] ?? (largeUrl); // [NEW] Link to original artwork page
+            
+          resultItem['author'] = project['user']['full_name'] ?? 'Unknown';
+          resultItem['authorAvatar'] = project['user']['medium_avatar_url'] ?? ''; 
+          
+          // [FIX] Inject headers for image loading (Anti-hotlinking protection)
+          resultItem['httpHeaders'] = {
+              'Referer': 'https://www.artstation.com/',
+              'User-Agent': webview.Webview.getUserAgent() 
+          };
+          
+          var username = project['user']['username'];
+              if (username != null) {
+                  resultItem['authorUrl'] = 'https://www.artstation.com/' + username;
+              } else {
+                  resultItem['authorUrl'] = '';
+              }
+          
+          resultItem['tags'] = [project['title'] ?? 'ArtStation'];
+          results.add(resultItem);
+        }
+      }
+      return results;
+      
+    } else {
+      // =============================================================
+      // logic 2: Author Search (进入作者主页后的逻辑)
+      // 条件：query 以 'author:' 开头
+      // API: v2/search/users.json
+      // =============================================================
+      
+      var authorName = query.substring(7); // 去掉 'author:'
+      debugPrint('[ArtStation] Author Search Logic triggered for: ' + authorName);
+      
+      // 用户要求格式：users.json?query=Name&page=1&per_page=10
+      var userQueryParams = {
+        'query': authorName, 
+        'page': page.toString(), 
+        'per_page': '10' // 严格按照用户要求设置为 10
+      };
+
+      
+      // Construct full URL for logging
+      var fullUrl = 'https://www.artstation.com/api/v2/search/users.json?query=' + authorName + '&page=' + page.toString() + '&per_page=10';
+      debugPrint('[ArtStation] 🔗 Requesting Full URL: ' + fullUrl);
+
+      var userResponse = await client.get_req('https://www.artstation.com/api/v2/search/users.json', 
+                            queryParameters: userQueryParams);
+        
+      debugPrint('[ArtStation] User Search Response Code: ' + userResponse.statusCode.toString());
+      if (userResponse.statusCode != 200) return [];
+
+      var userData = userResponse.data;
+      var users = userData['data'];
+
+      debugPrint('[ArtStation] Users found: ' + (users != null ? users.length.toString() : 'null'));
+
+      if (users == null || users.length == 0) return [];
+
+      var targetUser = users[0];
+      
+      var profileUrl = targetUser['artstation_profile_url'] ?? '';
+
+      var projects = targetUser['sample_projects']; 
+      debugPrint('[ArtStation] Sample Projects for user: ' + (projects != null ? projects.length.toString() : 'null'));
+
+      if (projects == null || projects.length == 0) return [];
+
+      var results = [];
+      for (var i = 0; i < projects.length; i++) {
+        var project = projects[i];
+        
+        if (project['smaller_square_cover_url'] != null) {
+            var resultItem = Map();
+            
+            var projectUrl = project['url'] ?? '';
+            var hashId = '';
+            if (projectUrl.contains('/artwork/')) {
+              var parts = projectUrl.split('/artwork/');
+              if (parts.length > 1) hashId = parts[1];
+            } else {
+               if (projectUrl.length > 5) {
+                  var parts = projectUrl.split('/');
+                  hashId = parts[parts.length - 1];
+               }
+            }
+            
+            if (hashId == '') {
+               debugPrint('[ArtStation] Skipping project, no hashId found. URL: ' + projectUrl);
+               continue;
+            }
+            
+            resultItem['id'] = hashId;
+            
+            var rawUrl = project['smaller_square_cover_url'];
+            var largeUrl = rawUrl.replaceAll('smaller_square', 'large');
+            largeUrl = largeUrl.replaceAll('squares', 'large');
+            
+            // [FIX] Strip timestamp segment (e.g. /20260105085604/)
+            largeUrl = largeUrl.replaceAll(Regex('\\/\\d{14}\\/large'), '/large');
+            
+            resultItem['url'] = largeUrl;
+            resultItem['thumbnail'] = rawUrl;
+            resultItem['title'] = project['title'] ?? 'Untitled';
+            resultItem['originUrl'] = project['permalink'] ?? projectUrl; // [NEW] Link to original artwork page
+            
+            resultItem['author'] = targetUser['full_name'] ?? 'Unknown';
+            resultItem['authorAvatar'] = targetUser['large_avatar_url'] ?? ''; // Standardized key
+            resultItem['authorUrl'] = profileUrl; 
+            
+            // [FIX] Inject headers
+            resultItem['httpHeaders'] = {
+                'Referer': 'https://www.artstation.com/',
+                'User-Agent': webview.Webview.getUserAgent()
+            };
+            
+            resultItem['tags'] = [resultItem['title'] ?? 'ArtStation'];
+            results.add(resultItem);
+        } else {
+           debugPrint('[ArtStation] Project missing smaller_square_cover_url');
+        }
+      }
+      debugPrint('[ArtStation] Valid results parsed: ' + results.length.toString());
+      return results;
+    }
+  }
+
+  async fun getDetail(wallpaperId) {
+    // =============================================================
+    // logic 3: Detail (作品详情)
+    // API: projects/{ID}.json
+    // =============================================================
+    var url = 'https://www.artstation.com/projects/' + wallpaperId + '.json';
+    var response = await client.get_req(url);
+    if (response.statusCode != 200) {
+       debugPrint('[ArtStation] Detail Fetch Failed: ' + response.statusCode.toString());
+       return null;
+    }
+    
+    var data = response.data;
+    var assets = data['assets'] ?? [];
+    debugPrint('[ArtStation] Detail Assets found: ' + assets.length.toString());
+    
+    var images = [];
+    
+    for (var i=0; i<assets.length; i++) {
+        var asset = assets[i];
+        if (asset['image_url'] != null) {
+            images.add(asset['image_url']);
+        }
+    }
+    debugPrint('[ArtStation] Extracted images: ' + images.length.toString());
+    
+    var softwareItems = [];
+    var rawSoftware = data['software_items'] ?? [];
+    for (var i=0; i<rawSoftware.length; i++) {
+        softwareItems.add({
+            'name': rawSoftware[i]['name'],
+            'icon_url': rawSoftware[i]['icon_url']
+        });
+    }
+
+    return {
+      'id': wallpaperId,
+      'title': data['title'] ?? '',
+      'images': images, 
+      'highResUrl': images.isNotEmpty ? images[0] : '', 
+      'originUrl': data['permalink'], 
+      'author': data['user']['full_name'] ?? '',
+      'authorAvatar': data['user']['medium_avatar_url'],
+      'authorUrl': data['user']['permalink'],
+      'description': data['description'] ?? '',
+      'tags': data['tags'] ?? [],
+      'views_count': data['views_count'] ?? 0,
+      'likes_count': data['likes_count'] ?? 0,
+      'software_items': softwareItems,
+      'published_at': data['published_at']
+    };
+  }
+}
+
+export { Source }

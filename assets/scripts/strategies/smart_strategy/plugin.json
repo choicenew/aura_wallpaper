@@ -1,0 +1,20 @@
+{
+  "id": "smart_strategy",
+  "name": "Smart Strategy: Neural Edition",
+  "version": "2.2.0",
+  "description": "Federated Learning Ready Strategy Engine (BioProtection, Immersion, Resource).",
+  "author": "Sonic Liberation",
+  "repository": "https://github.com/sonic-liberation/aura-strategies",
+  "entryPoint": "plugin.ht",
+  "apis": ["weather", "location", "usage", "motion", "battery"],
+  "main": "plugin.ht",
+  "dependencies": {
+    "module:battery": "^1.0.0",
+    "module:weather": "^1.0.0",
+    "module:usage": "^1.0.0",
+    "module:motion": "^1.0.0",
+    "module:network": "^1.0.0"
+  },
+  "package_mode": true,
+  "icon": ""
+}

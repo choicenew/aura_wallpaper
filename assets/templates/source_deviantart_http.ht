@@ -1,0 +1,394 @@
+// =================================================================================
+// 1. 外部类声明(Standard Lib Imports)
+// =================================================================================
+import 'module:http' as http;
+import 'module:time' as time;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var HttpResponse = http.HttpResponse;
+
+// =================================================================================
+// 2. 插件主体
+// =================================================================================
+class Source {
+  var id = 'community.source.deviantart_http'
+  var version = '1.0.0'
+  var name = 'DeviantArt (HTTP)'
+  var description = 'DeviantArt Pure HTTP Implementation'
+  var author = 'Community'
+  var icon = 'https://st.deviantart.net/icon/deviantart/48/deviantart.png';
+
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en'
+    };
+  }
+
+  fun init(context) {
+    print('[DeviantArt HTTP] Initialized (v1.0.0)');
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://www.deviantart.com",
+        "hint": "Change this if the API endpoint changes"
+      }
+    ];
+  }
+
+  // 万能查找：用户名 > ID > Key
+  fun findAuthor(usersMap, authorRaw) {
+    if (authorRaw == null) return null;
+    if (authorRaw is Map) return authorRaw;
+
+    var searchKey = authorRaw.toString().toLowerCase();
+
+    if (usersMap[searchKey] != null) return usersMap[searchKey];
+
+    var keys = usersMap.keys.toList();
+    for (var k in keys) {
+       var u = usersMap[k];
+       if (u == null) continue;
+
+       var uname = u['username'];
+       if (uname != null && uname.toString().toLowerCase() == searchKey) return u;
+
+       var uid = u['userId'];
+       if (uid != null && uid.toString() == searchKey) return u;
+
+       var uuid = u['useridUuid'];
+       if (uuid != null && uuid.toString().toLowerCase() == searchKey) return u;
+    }
+    return null;
+  }
+
+  async fun search(query, page, {config}) {
+    query = (query ?? '').trim();
+    var baseUrl = 'https://www.deviantart.com';
+    var url = '';
+
+    // ===============================================
+    // Mode Detection
+    // ===============================================
+    var mode = 'home';
+    var targetAuthor = '';
+    var targetFolderId = '';
+    var offsetStep = 10;
+
+    if (query.indexOf('folder:') == 0) {
+       mode = 'folder_view';
+       var parts = query.split(':');
+       if (parts.length >= 3) {
+           targetAuthor = parts[1];
+           targetFolderId = parts[2];
+       }
+       offsetStep = 24;
+       var offset = (page - 1) * offsetStep;
+
+       if (targetFolderId == '-1') {
+           url = baseUrl + '/' + targetAuthor + '/gallery/all?offset=' + offset.toString();
+       } else if (targetFolderId == '-2') {
+           url = baseUrl + '/' + targetAuthor + '/gallery?offset=' + offset.toString();
+       } else {
+           url = baseUrl + '/' + targetAuthor + '/gallery/' + targetFolderId + '?offset=' + offset.toString();
+       }
+    }
+    else if (query.indexOf('author:') == 0) {
+       mode = 'gallery_root';
+       targetAuthor = query.substring(7);
+       offsetStep = 25;
+       var offset = (page - 1) * offsetStep;
+       url = baseUrl + '/' + targetAuthor + '/gallery?offset=' + offset.toString();
+    }
+    else if (query != '' && query != 'random') {
+       mode = 'search';
+       offsetStep = 20;
+       var offset = (page - 1) * offsetStep;
+       url = baseUrl + '/search?q=' + query + '&offset=' + offset.toString();
+    }
+    else {
+       mode = 'home';
+       offsetStep = 24;
+       var offset = (page - 1) * offsetStep;
+       url = baseUrl + '/daily-deviations?offset=' + offset.toString();
+    }
+
+    var client = HttpClient(HttpBaseOptions(
+        baseUrl: baseUrl,
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        }
+    ));
+
+    print('[DeviantArt HTTP] Fetching: ' + url);
+    var response = await client.get_req(url.replaceAll(baseUrl, ''));
+    var html = response.data;
+    
+    if (html == null || html == '') {
+        print('[DeviantArt HTTP] HTML Empty');
+        return [];
+    }
+
+    // Extract JSON State
+    var varName = '__INITIAL_STATE__';
+    var stateIndex = html.indexOf(varName);
+    if (stateIndex == -1) return [];
+
+    var parseMarker = 'JSON.parse(';
+    var parseIndex = html.indexOf(parseMarker, stateIndex);
+    if (parseIndex == -1) return [];
+
+    var quoteStartIndex = parseIndex + parseMarker.length;
+    var currentIndex = quoteStartIndex + 1;
+    var endIndex = -1;
+
+    while (true) {
+      var potentialEnd = html.indexOf('"', currentIndex);
+      if (potentialEnd == -1) break;
+      var backslashCount = 0;
+      var p = potentialEnd - 1;
+      while (p >= quoteStartIndex && html.substring(p, p + 1) == '\\') {
+         backslashCount = backslashCount + 1;
+         p = p - 1;
+      }
+      if (backslashCount % 2 == 0) {
+         endIndex = potentialEnd;
+         break;
+      } else {
+         currentIndex = potentialEnd + 1;
+      }
+    }
+
+    if (endIndex == -1) return [];
+
+    var rawLiteral = html.substring(quoteStartIndex, endIndex + 1);
+    var fixedLiteral = rawLiteral.replaceAll("\\\\'", "'");
+    var cleanString = JSON.parse(fixedLiteral);
+    if (cleanString == null) return [];
+
+    var data = JSON.parse(cleanString);
+    if (data == null) return [];
+
+    var entities = data['@@entities'];
+    if (entities == null) return [];
+
+    var deviations = entities['deviation'] ?? {};
+    var usersMap = entities['user'] ?? {};
+
+    var foldersMap = entities['galleryFolder'];
+    if (foldersMap == null) foldersMap = entities['galleryFolders'];
+    if (foldersMap == null) foldersMap = entities['gallery_folders'];
+    foldersMap = foldersMap ?? {};
+
+    var streams = data['@@streams'] ?? {};
+    var results = [];
+
+    // Gallery Root
+    if (mode == 'gallery_root') {
+        if (page > 1) return [];
+        var authorAvatarUrl = '';
+        var authorObj = findAuthor(usersMap, targetAuthor);
+        if (authorObj != null) authorAvatarUrl = authorObj['usericon'] ?? '';
+
+        var folderStream = streams['GALLERY_FOLDER_IDS_STREAM'];
+        if (folderStream != null && folderStream['items'] != null) {
+            var folderIds = folderStream['items'];
+            for (var fid in folderIds) {
+                var folderData = foldersMap[fid.toString()];
+                if (folderData != null) {
+                    var name = folderData['name'] ?? 'Untitled Folder';
+                    var size = folderData['totalItemCount'] ?? 0;
+                    var thumbId = folderData['thumb'];
+                    var safeName = name.trim().replaceAll(' ', '-').toLowerCase();
+                    var folderUrl = baseUrl + '/' + targetAuthor + '/gallery/' + fid.toString() + '/' + safeName;
+                    var imageUrl = '';
+
+                    if (thumbId != null) {
+                        var tItem = deviations[thumbId.toString()];
+                        if (tItem != null && tItem['media'] != null) {
+                           var media = tItem['media'];
+                           imageUrl = media['baseUri'] ?? '';
+                           if (imageUrl != '' && media['token'] != null && media['token'].length > 0) {
+                               imageUrl = imageUrl + (imageUrl.indexOf('?') == -1 ? '?' : '&') + 'token=' + media['token'][0];
+                           }
+                        }
+                    }
+
+                    results.add({
+                        'id': 'folder:' + folderUrl,
+                        'title': name + ' (' + size.toString() + ')',
+                        'thumbnail': imageUrl,
+                        'author': targetAuthor,
+                        'authorAvatar': authorAvatarUrl,
+                        'url': folderUrl
+                    });
+                }
+            }
+        }
+        return results;
+    }
+
+    // List Deviations
+    var targetStreamId = '';
+    for (var sk in streams.keys.toList()) {
+         var lowerSk = sk.toLowerCase();
+         if (lowerSk.indexOf('session') != -1) continue;
+         if (lowerSk.indexOf('folder_ids') != -1) continue;
+         var s = streams[sk];
+         if (s['items'] != null && s['items'].length > 0) {
+             targetStreamId = sk;
+             break;
+         }
+    }
+
+    var stream = streams[targetStreamId];
+    if (stream == null || stream['items'] == null) return results;
+
+    for (var idRaw in stream['items']) {
+        var item = deviations[idRaw.toString()];
+        if (item == null) continue;
+
+         var deviationId = item['deviationId'].toString();
+         var title = item['title'] ?? 'Untitled';
+         var authorInfo = findAuthor(usersMap, item['author']);
+         var aName = authorInfo != null ? authorInfo['username'] : 'Unknown';
+         var aAvatar = authorInfo != null ? authorInfo['usericon'] : '';
+
+         var media = item['media'];
+         var imageUrl = '';
+         if (media != null) {
+            imageUrl = media['baseUri'] ?? '';
+            if (imageUrl != '' && media['token'] != null && media['token'].length > 0) {
+                imageUrl = imageUrl + (imageUrl.indexOf('?') == -1 ? '?' : '&') + 'token=' + media['token'][0];
+            }
+         }
+
+         if (imageUrl != '') {
+             results.add({
+                 'id': deviationId,
+                 'url': imageUrl,
+                 'thumbnail': imageUrl,
+                 'title': title,
+                 'author': aName,
+                 'authorAvatar': aAvatar,
+                 'views_count': item['stats'] != null ? item['stats']['views'] : 0,
+                 'likes_count': item['stats'] != null ? item['stats']['favourites'] : 0
+             });
+         }
+    }
+    return results;
+  }
+
+  async fun getDetail(wallpaperId) {
+      if (wallpaperId == null) return null;
+      var strId = wallpaperId.toString();
+      var baseUrl = 'https://www.deviantart.com';
+
+       if (strId.indexOf('folder:') == 0) {
+           var url = strId.substring(7);
+           var client = HttpClient(HttpBaseOptions(
+               baseUrl: baseUrl,
+               headers: {
+                   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+               }
+           ));
+
+           var response = await client.get_req(url.replaceAll(baseUrl, ''));
+           var html = response.data;
+           if (html == null || html == '') return null;
+
+           var varName = '__INITIAL_STATE__';
+           var stateIndex = html.indexOf(varName);
+           if (stateIndex == -1) return null;
+
+           var parseMarker = 'JSON.parse(';
+           var parseIndex = html.indexOf(parseMarker, stateIndex);
+           if (parseIndex == -1) return null;
+
+           var quoteStartIndex = parseIndex + parseMarker.length;
+           var currentIndex = quoteStartIndex + 1;
+           var endIndex = -1;
+
+           while (true) {
+             var potentialEnd = html.indexOf('"', currentIndex);
+             if (potentialEnd == -1) break;
+             var backslashCount = 0;
+             var p = potentialEnd - 1;
+             while (p >= quoteStartIndex && html.substring(p, p + 1) == '\\') {
+                backslashCount = backslashCount + 1;
+                p = p - 1;
+             }
+             if (backslashCount % 2 == 0) {
+                endIndex = potentialEnd;
+                break;
+             } else {
+                currentIndex = potentialEnd + 1;
+             }
+           }
+
+           if (endIndex == -1) return null;
+
+           var rawLiteral = html.substring(quoteStartIndex, endIndex + 1);
+           var fixedLiteral = rawLiteral.replaceAll("\\\\'", "'");
+           var cleanString = JSON.parse(fixedLiteral);
+           if (cleanString == null) return null;
+
+           var data = JSON.parse(cleanString);
+           if (data == null) return null;
+
+           var entities = data['@@entities'];
+           if (entities == null) return null;
+           var deviations = entities['deviation'] ?? {};
+           var streams = data['@@streams'] ?? {};
+
+           var targetStreamId = '';
+           for (var k in streams.keys.toList()) {
+               if (k.toLowerCase().startsWith('folder-deviations')) {
+                   targetStreamId = k;
+                   break;
+               }
+           }
+
+           if (targetStreamId == '') return null;
+
+           var stream = streams[targetStreamId];
+           var itemIds = stream['items'] ?? [];
+           var images = [];
+
+           for (var id in itemIds) {
+               var d = deviations[id.toString()];
+               if (d != null && d['media'] != null) {
+                    var media = d['media'];
+                    var imgUrl = media['baseUri'] ?? '';
+                    if (imgUrl != '' && media['token'] != null && media['token'].length > 0) {
+                        imgUrl = imgUrl + (imgUrl.indexOf('?') == -1 ? '?' : '&') + 'token=' + media['token'][0];
+                    }
+                    if (imgUrl != '') images.add(imgUrl);
+               }
+           }
+
+           return {
+               'title': 'Folder View',
+               'images': images,
+               'url': url
+           };
+       }
+       return null;
+   }
+}
+
+export { Source }

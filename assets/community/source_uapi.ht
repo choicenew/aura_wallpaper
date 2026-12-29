@@ -1,0 +1,170 @@
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+import 'module:user' as user;
+import 'module:storage' as storage;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var User = user.User;
+var Storage = storage.Storage;
+
+class Source {
+  var icon = '';
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': '',
+      'languages': ['zh-CN'],
+      'default_language': 'zh-CN'
+    };
+  }
+
+  var id = 'community.source.uapi';
+  var version = '1.0.2';
+  var name = 'UAPI Aggregator';
+  var description = 'ACG, Furry, and Memes from UAPIs.cn';
+  var author = 'Community';
+  
+  var client;
+
+  fun init(context) {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://uapis.cn/api/imgapi",
+        "hint": "UAPI Base"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+        }
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects'
+      },
+      {
+        "key": "category",
+        "type": "text",
+        "label": "Category",
+        "default": "acg", 
+        "hint": "acg, furry, bq (Memes)"
+      },
+      {
+        "key": "sub_type",
+        "type": "text",
+        "label": "Sub Type (for ACG/Furry)", 
+        "default": "pc.php",
+        "hint": "ACG: pc.php, mb.php | Furry: szs8k.php, img4k.php"
+      },
+      {
+         "key": "is_nsfw",
+         "type": "bool",
+         "label": "Show NSFW",
+         "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3
+      }
+    ];
+  }
+
+  async fun search(query, page, {config}) {
+    var category = 'acg';
+    var subType = 'pc.php';
+    var baseApi = 'https://uapis.cn/api/imgapi';
+
+    if (config != null) {
+       if (config['base_url'] != null) baseApi = config['base_url'];
+       if (config['category'] != null) category = config['category'];
+       if (config['sub_type'] != null) subType = config['sub_type'];
+    }
+
+    var baseUrl = '';
+    
+    // Construct URL based on category
+    if (category == 'acg') {
+        baseUrl = baseApi + '/acg';
+    } else if (category == 'furry') {
+        baseUrl = baseApi + '/furry/' + subType;
+    } else if (category == 'bq') {
+        baseUrl = baseApi + '/bq';
+    }
+
+    var params = {};
+    if (category == 'acg') {
+       params['type'] = subType;
+    } else if (category == 'bq') {
+       params['type'] = subType; 
+    }
+    
+    params['return'] = 'json';
+
+    var res = await client.get_req(baseUrl, queryParameters: params);
+    var url = '';
+    if (res.statusCode == 200) {
+        var data = res.data;
+        if (data is Map) {
+            if (data['imgurl'] != null) url = data['imgurl'];
+            else if (data['url'] != null) url = data['url'];
+        }
+    }
+    
+    if (url == '') {
+       var connector = (baseUrl.indexOf('?') == -1) ? '?' : '&';
+       var pStr = '';
+       for (var k in params.keys) {
+          if (k != 'return') { 
+              pStr = pStr + k + '=' + params[k] + '&';
+          }
+       }
+       url = baseUrl + connector + pStr;
+       if (url.endsWith('&')) url = url.substring(0, url.length - 1);
+    }
+
+    return [{
+        'id': url,
+        'url': url,
+        'thumbnail': url,
+        'title': 'UAPI ' + category,
+        'author': 'UAPI',
+        'tags': [category, subType],
+        'originUrl': baseUrl
+    }];
+  }
+
+  fun getDetail(id) {
+     return null;
+  }
+}
+
+export { Source }

@@ -1,0 +1,219 @@
+// 1.1 Imports
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+// [Architecture] Independent Binding
+import 'module:http' as http;
+import 'module:host_html' as html;
+import 'module:user' as user;
+import 'module:storage' as storage;
+
+// 1.2 Type Aliases
+var Webview = webview.Webview;
+var HttpClient = http.HttpClient;
+var User = user.User;
+var Storage = storage.Storage;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+
+class Source {
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en'
+    };
+  }
+
+  var id = 'official.source.waifu';
+  var version = '1.0.4';
+  var name = 'Waifu.im';
+  var description = 'High quality anime images API';
+  var author = 'Waifu.im';
+  var icon = 'https://www.waifu.im/favicon.ico';
+  var maxPreload = 3;
+
+  var client;
+
+  fun init(context) {
+    debugPrint('[Waifu] Initialized');
+    var options = HttpBaseOptions(
+      headers: {
+        'user-agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://api.waifu.im",
+        "hint": "Default: https://api.waifu.im"
+      },
+      {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Allow NSFW",
+        "default": false
+      },
+      {
+        "key": "token",
+        "type": "text",
+        "label": "API Token",
+        "default": "",
+        "hint": "Optional: Waifu.im API Token"
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3, 
+        "hint": "Max pages to buffer ahead (default: 3)"
+      }
+    ];
+  }
+
+  // --- Helper to parse one image item based on JSON structure ---
+  // JSON Spec:
+  // {
+  //   "images": [
+  //     {
+  //       "image_id": 7113,
+  //       "url": "...",
+  //       "preview_url": "...",
+  //       "tags": [ {"name": "waifu"} ],
+  //       "artist": { "name": "..." }
+  //     }
+  //   ]
+  // }
+  fun _parseImage(item) {
+    var result = Map();
+    
+    result['id'] = item['image_id'].toString();
+    result['url'] = item['url'];
+    result['thumbnail'] = item['preview_url'] ?? item['url'];
+    
+    var tags = [];
+    if (item['tags'] != null) {
+       for (var i=0; i<item['tags'].length; i++) {
+          var t = item['tags'][i];
+          tags.add(t['name']);
+       }
+    }
+    result['title'] = tags.isNotEmpty ? tags[0].toUpperCase() : 'Waifu #' + result['id'];
+    result['tags'] = tags;
+    
+    if (item['artist'] != null) {
+      result['author'] = item['artist']['name'] ?? 'Unknown';
+      result['authorUrl'] = item['artist']['twitter'] ?? item['artist']['deviant_art'] ?? item['artist']['pixiv'] ?? '';
+    } else {
+      result['author'] = 'Unknown';
+    }
+    
+    result['width'] = item['width'];
+    result['height'] = item['height'];
+    result['likes_count'] = item['favorites'];
+    result['published_at'] = item['uploaded_at'];
+    result['sourceUrl'] = item['source'];
+    
+    return result;
+  }
+
+  async fun search(query, page, {config}) {
+    // ---------------------------------------------------------
+    // STANDARD ARTSTATION STRUCTURE + MANUAL URL LOGIC
+    // ---------------------------------------------------------
+
+    var baseUrl = 'https://api.waifu.im';
+    if (config != null && config['base_url'] != null && config['base_url'] != '') {
+      baseUrl = config['base_url'];
+    }
+    
+    // Logic: Force many=true to get list of 30 items
+    var url = baseUrl + '/search?many=true';
+    
+    if (config != null) {
+       if (config['is_nsfw'] == true) {
+         url = url + '&is_nsfw=true';
+       } else {
+         url = url + '&is_nsfw=false';
+       }
+       if (config['token'] != null && config['token'] != '') {
+         url = url + '&token=' + config['token'];
+       }
+    }
+
+    debugPrint('[Waifu] Requesting URL (Promise): ' + url);
+
+    var res = await client.get_req(url);
+    debugPrint('[Waifu] Response Status: ' + res.statusCode.toString());
+    
+    if (res.statusCode == 200) {
+      var data = res.data; // Define data first
+      debugPrint('[Waifu] JSON Data: ' + data.toString()); // Then print
+
+      // Handle the 'images' array from JSON
+      var images = data['images'];
+      if (images == null) {
+         debugPrint('[Waifu] "images" key is null! Data: ' + data.toString());
+         return [];
+      }
+      
+      debugPrint('[Waifu] Found ' + images.length.toString() + ' images.');
+      
+      var results = [];
+      // Use standard C-style for loop for robust iteration
+      for (var i = 0; i < images.length; i++) {
+         var item = images[i];
+         var parsed = _parseImage(item);
+         results.add(parsed);
+      }
+      
+      debugPrint('[Waifu] Returning ' + results.length.toString() + ' results.');
+      return results;
+    } else {
+      debugPrint('[Waifu] Failed with status: ' + res.statusCode.toString());
+      return [];
+    }
+  }
+
+  async fun getDetail(wallpaperId) {
+     var url = 'https://api.waifu.im/search';
+     // Detail query uses included_files=ID
+     var queryParams = {
+        'included_files': wallpaperId
+     };
+     
+     var response = await client.get_req(url, queryParameters: queryParams);
+     if (response.statusCode != 200) return null;
+     
+     var data = response.data;
+     var images = data['images'];
+     if (images == null || images.isEmpty) return null;
+     
+     var item = images[0];
+     var base = _parseImage(item);
+     
+     base['images'] = [base['url']];
+     base['views_count'] = 0;
+     
+     var desc = "Source: " + (item['source'] ?? 'Unknown');
+     if (item['dominant_color'] != null) {
+        desc = desc + "\nColor: " + item['dominant_color'];
+     }
+     base['description'] = desc;
+     
+     return base;
+  }
+}
+
+export { Source }

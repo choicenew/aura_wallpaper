@@ -1,0 +1,186 @@
+import 'dart:async';
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter/foundation.dart';
+import 'shield_detector.dart';
+
+part 'webview_service.g.dart';
+
+@Riverpod(keepAlive: true)
+WebViewService webViewService(Ref ref) => WebViewService();
+
+class CookieBrowser extends InAppBrowser {
+  final Completer<String> _completer;
+  CookieBrowser(this._completer);
+
+  @override
+  void onLoadStop(WebUri? url) async {
+    if (url == null) return;
+    final cookieManager = CookieManager.instance();
+    final cookies = await cookieManager.getCookies(url: url);
+    final cookieString = cookies.map((c) => "${c.name}=${c.value}").join("; ");
+    if (!_completer.isCompleted) {
+      _completer.complete(cookieString);
+    }
+    await close();
+  }
+}
+
+class WebViewService {
+  HeadlessInAppWebView? _headlessWebView;
+  InAppWebViewController? _webViewController;
+  final Completer<void> _initCompleter = Completer<void>();
+  String? _userAgent;
+
+  String? get userAgent => _userAgent;
+
+  void _addLog(String message) {
+    debugPrint('🌐 [WebViewService] $message');
+  }
+
+  Future<void> initialize() async {
+    if (_headlessWebView != null) {
+      return _initCompleter.future;
+    }
+    _addLog('Initializing Headless WebView...');
+
+    String ua =
+        'Mozilla/5.0 (Linux; Android 14; SM-S928B/DS) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36';
+    try {
+      ua = await InAppWebViewController.getDefaultUserAgent();
+      _addLog('📱 Device Agent: $ua');
+    } catch (e) {
+      _addLog('⚠️ Failed to get device agent, using default: $e');
+    }
+    _userAgent = ua;
+
+    _headlessWebView = HeadlessInAppWebView(
+      initialUrlRequest: URLRequest(url: WebUri("about:blank")),
+      initialSettings: InAppWebViewSettings(
+        javaScriptEnabled: true,
+        domStorageEnabled: true,
+        databaseEnabled: true,
+        useShouldInterceptRequest: false,
+        userAgent: ua,
+      ),
+      onWebViewCreated: (controller) async {
+        _webViewController = controller;
+        _addLog('Headless WebView created');
+        if (!_initCompleter.isCompleted) {
+          _initCompleter.complete();
+        }
+      },
+      onConsoleMessage: (controller, consoleMessage) {
+        _addLog(
+            'JS Console [${consoleMessage.messageLevel}]: ${consoleMessage.message}');
+      },
+    );
+
+    await _headlessWebView?.run();
+    return _initCompleter.future;
+  }
+
+  Future<String> fetchPageContent(String url,
+      {List<String>? purgeRules,
+      String? waitFor,
+      Map<String, String>? headers,
+      bool allowNavigation = false}) async {
+    await _initCompleter.future;
+    if (_webViewController == null) throw Exception('WebView控制器未初始化');
+
+    final completer = Completer<String>();
+    const maxAttempts = 180; // 90秒超时
+    int attempts = 0;
+
+    _addLog('🚀 Loading URL: $url');
+    await _webViewController!
+        .loadUrl(urlRequest: URLRequest(url: WebUri(url), headers: headers));
+
+    Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      attempts++;
+      try {
+        // 1. 使用 ShieldDetector 的解耦规则探测 Cloudflare 盾牌
+        final isCFChallenge = await _webViewController!
+            .evaluateJavascript(source: ShieldDetector.cfDetectionScript);
+
+        if (isCFChallenge == true) {
+          if (attempts % 10 == 0) {
+            _addLog('🛡️ Cloudflare challenge detected, waiting for bypass...');
+          }
+          return;
+        }
+
+        // 2. 正常状态检测
+        bool isReady = false;
+        if (waitFor != null && waitFor.isNotEmpty) {
+          final result = await _webViewController!.evaluateJavascript(
+              source: "document.querySelector('$waitFor') != null");
+          isReady = result == true;
+        } else {
+          final result = await _webViewController!
+              .evaluateJavascript(source: "document.readyState === 'complete'");
+          isReady = result == true;
+        }
+
+        if (isReady || attempts >= maxAttempts) {
+          timer.cancel();
+          final html = await _webViewController!
+              .evaluateJavascript(source: "document.documentElement.outerHTML");
+          if (!completer.isCompleted)
+            completer.complete(html?.toString() ?? "");
+          _addLog(isReady ? '✅ Content ready!' : '⚠️ Timeout reached.');
+        }
+      } catch (e) {
+        if (attempts >= maxAttempts && !completer.isCompleted) {
+          timer.cancel();
+          completer.completeError(e);
+        }
+      }
+    });
+
+    return completer.future;
+  }
+
+  Future<String> openAndGetCookies(String url, {String? userAgent}) async {
+    final completer = Completer<String>();
+    final cookieBrowser = CookieBrowser(completer);
+    await cookieBrowser.openUrlRequest(
+      urlRequest: URLRequest(url: WebUri(url)),
+      settings: InAppBrowserClassSettings(
+        browserSettings: InAppBrowserSettings(hideUrlBar: false),
+        webViewSettings: InAppWebViewSettings(
+          userAgent: userAgent ?? _userAgent,
+          javaScriptEnabled: true,
+          domStorageEnabled: true,
+        ),
+      ),
+    );
+    return completer.future;
+  }
+
+  Future<void> setCookie(Cookie cookie, {WebUri? url}) async {
+    final cookieManager = CookieManager.instance();
+    // 如果未提供 URL，则尝试根据 domain 构造一个 WebUri 用于 CookieManager 存储
+    final effectiveUrl = url ??
+        WebUri(
+            "https://${cookie.domain?.replaceAll(RegExp(r'^\.'), '') ?? 'localhost'}${cookie.path ?? '/'}");
+
+    await cookieManager.setCookie(
+      url: effectiveUrl,
+      name: cookie.name,
+      value: cookie.value.toString(),
+      domain: cookie.domain,
+      path: cookie.path ?? "/",
+      expiresDate: cookie.expiresDate,
+      isSecure: cookie.isSecure,
+      isHttpOnly: cookie.isHttpOnly,
+      sameSite: cookie.sameSite,
+    );
+  }
+
+  void dispose() {
+    _headlessWebView?.dispose();
+    _headlessWebView = null;
+  }
+}

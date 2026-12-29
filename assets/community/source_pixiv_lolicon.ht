@@ -1,0 +1,162 @@
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+import 'module:user' as user;
+import 'module:storage' as storage;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var User = user.User;
+var Storage = storage.Storage;
+
+class Source {
+  var icon = '';
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': 'https://img.icons8.com/?size=256&id=gVRdM4p4G9Ic&format=png',
+      'languages': ['zh-CN'],
+      'default_language': 'zh-CN'
+    };
+  }
+
+  var id = 'community.source.pixiv_lolicon';
+  var version = '1.0.2';
+  var name = 'Pixiv (Lolicon)';
+  var description = 'Pixiv Proxy via Lolicon API';
+  var author = 'Community';
+  
+  var client;
+
+  fun init(context) {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://api.lolicon.app/setu/v2",
+        "hint": "Lolicon API Base"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+        }
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects'
+      },
+      {
+         "key": "r18", "type": "text", "label": "R18", "default": "0",
+         "hint": "0 (No), 1 (Yes), 2 (Mixed)"
+      },
+      {
+         "key": "proxy", "type": "text", "label": "Image Proxy", "default": "i.pixiv.re",
+         "hint": "i.pixiv.re, i.pximg.org (Requires VPN)"
+      },
+      {
+         "key": "size", "type": "text", "label": "Size", "default": "original",
+         "hint": "original, regular, small"
+      },
+      {
+         "key": "is_nsfw",
+         "type": "bool",
+         "label": "Show NSFW",
+         "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3
+      }
+    ];
+  }
+
+  async fun search(query, page, {config}) {
+    var r18 = '0';
+    var proxy = 'i.pixiv.re';
+    var size = 'original';
+    var url = 'https://api.lolicon.app/setu/v2';
+
+    if (config != null) {
+       if (config['r18'] != null) r18 = config['r18'];
+       if (config['proxy'] != null) proxy = config['proxy'];
+       if (config['size'] != null) size = config['size'];
+       if (config['base_url'] != null) url = config['base_url'];
+
+       if (config['is_nsfw'] == true && r18 == '0') {
+           r18 = '1'; // Auto-enable R18 if NSFW checked
+       }
+    }
+
+    var params = {
+       'r18': r18,
+       'num': '20', 
+       'proxy': proxy,
+       'size': size
+    };
+    
+    if (query != '' && query != 'random') {
+       params['tag'] = [query]; 
+    }
+
+    var res = await client.get_req(url, queryParameters: params);
+    if (res.statusCode != 200) return [];
+    var data = res.data;
+    var list = data['data'];
+    if (list == null) return [];
+
+    var results = [];
+    for (var i=0; i<list.length; i++) {
+       var item = list[i];
+       var urls = item['urls'];
+       var imgUrl = urls[size] ?? urls['original'] ?? urls['regular'];
+       
+       results.add({
+          'id': item['pid'].toString(), 
+          'url': imgUrl,
+          'thumbnail': urls['small'] ?? urls['regular'] ?? imgUrl,
+          'title': item['title'],
+          'author': item['author'],
+          'authorUrl': 'https://www.pixiv.net/users/' + item['uid'].toString(),
+          'tags': item['tags'],
+          'originUrl': 'https://www.pixiv.net/artworks/' + item['pid'].toString(),
+          'width': item['width'],
+          'height': item['height'],
+          'published_at': item['uploadDate'],
+          'description': 'AI: ' + item['aiType'].toString()
+       });
+    }
+    return results;
+  }
+
+  fun getDetail(id) {
+     return null; 
+  }
+}
+
+export { Source }

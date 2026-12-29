@@ -1,0 +1,23 @@
+// Constants based on PiPixiv-master/common/data/Constants.kt
+
+class Constants {
+  static var CLIENT_ID = 'MOBrBDS8blbauoSck0ZfDbtuzpyT';
+  static var CLIENT_SECRET = 'lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj';
+  static var HASH_SALT = '28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c';
+  
+  static var API_HOST = 'app-api.pixiv.net';
+  static var IMAGE_HOST = 'i.pximg.net';
+  static var AUTH_HOST = 'oauth.secure.pixiv.net';
+  
+  static var IP_MAP = {
+    'app-api.pixiv.net': '210.140.139.155',
+    'oauth.secure.pixiv.net': '210.140.139.155',
+    'i.pximg.net': '210.140.92.144',
+    's.pximg.net': '210.140.92.143',
+    'doh.dns.sb': '185.222.222.222' // PiPixiv has 'doh.dns.sb' but maybe handled by system DNS
+  };
+
+  static var USER_AGENT = 'PixivAndroidApp/6.158.0 (Android 12; Pixel 6)';
+  static var APP_VERSION = '6.158.0';
+  static var APP_OS = 'android';
+}

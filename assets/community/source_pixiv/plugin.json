@@ -1,0 +1,8 @@
+{
+    "id": "community.source.pixiv",
+    "version": "2.2.0",
+    "author": "Community",
+    "type": "source",
+    "name": "Pixiv App (Folder)",
+    "description": "Pixiv App API (CN Optimized) - Folder Structure Demo"
+}

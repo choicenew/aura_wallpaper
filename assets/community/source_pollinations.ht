@@ -1,0 +1,146 @@
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+import 'module:user' as user;
+import 'module:storage' as storage;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var User = user.User;
+var Storage = storage.Storage;
+
+class Source {
+  var icon = '';
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': 'https://pollinations.ai/favicon-32x32.png',
+      'languages': ['zh-CN'],
+      'default_language': 'zh-CN'
+    };
+  }
+
+  var id = 'community.source.pollinations';
+  var version = '1.0.2';
+  var name = 'Pollinations AI';
+  var description = 'AI Image Generation';
+  var author = 'Community';
+  
+  var client;
+
+  fun init(context) {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://image.pollinations.ai/prompt/",
+        "hint": "Pollinations AI Base"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+        }
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects'
+      },
+      {
+         "key": "width", "type": "text", "label": "Width", "default": "1080"
+      },
+      {
+         "key": "height", "type": "text", "label": "Height", "default": "1920"
+      },
+      {
+         "key": "enhance", "type": "bool", "label": "Enhance Prompt", "default": true
+      },
+      {
+         "key": "seed", "type": "text", "label": "Seed (Optional)", "default": ""
+      },
+      {
+         "key": "model", "type": "text", "label": "Model", "default": "flux", "hint": "flux, turbo"
+      },
+      {
+         "key": "is_nsfw",
+         "type": "bool",
+         "label": "Show NSFW",
+         "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3
+      }
+    ];
+  }
+
+  async fun search(query, page, {config}) {
+     if (query == '' || query == 'random') {
+         query = 'abstract colorful artistic wallpaper'; 
+     }
+
+     var baseUrl = 'https://image.pollinations.ai/prompt/';
+     var width = '1080';
+     var height = '1920';
+     var seed = page.toString() + DateTime.now().millisecondsSinceEpoch.toString(); 
+     var model = 'flux';
+
+     if (config != null) {
+        if (config['base_url'] != null) baseUrl = config['base_url'];
+        if (config['width'] != null) width = config['width'];
+        if (config['height'] != null) height = config['height'];
+        if (config['seed'] != null && config['seed'] != '') seed = config['seed'];
+        if (config['model'] != null) model = config['model'];
+     }
+
+     var safeQuery = query.replaceAll(' ', '%20');
+     var finalUrl = baseUrl + safeQuery + 
+                    '?width=' + width + 
+                    '&height=' + height + 
+                    '&nologo=true' +
+                    '&model=' + model +
+                    '&seed=' + seed;
+     
+     return [{
+        'id': seed,
+        'url': finalUrl,
+        'thumbnail': finalUrl,
+        'title': query,
+        'author': 'Pollinations AI',
+        'description': 'Generated with model: ' + model,
+        'originUrl': 'https://pollinations.ai',
+        'tags': ['AI', 'Generated', model]
+     }];
+  }
+
+  fun getDetail(id) {
+     return null;
+  }
+}
+
+export { Source }

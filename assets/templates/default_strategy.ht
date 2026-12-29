@@ -1,0 +1,29 @@
+// Example Strategy Plugin (Hetu Script)
+// 简单策略：每小时换一次，随机主题
+
+class Strategy {
+  // 必须实现 decide 方法
+  fun decide() {
+    // 决策 1: 时间间隔 (分钟)
+    var nextInterval = 60; // 1小时
+    
+    // 决策 2: 搜索内容
+    var topics = ['anime', 'nature', 'cyberpunk', 'cityscape'];
+    var randomIndex = DateTime.now().hour % topics.length;
+    var query = topics[randomIndex];
+    
+    // 决策 3: 附加参数
+    var extra = {
+      "minWidth": 1920
+    };
+    
+    return {
+      "interval": nextInterval,
+      "query": query,
+      "params": extra
+    };
+  }
+}
+
+// Export the Strategy class so it can be imported by the host app
+export { Strategy }

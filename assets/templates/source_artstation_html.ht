@@ -1,0 +1,309 @@
+﻿import 'module:user' as user;
+import 'module:storage' as storage;
+// External class declarations (required for HTML scraping)
+external class Webview {
+  static fun fetch(url, {purgeRules, waitFor, headers, allowNavigation});
+  static fun getUserAgent();
+}
+
+external class Html {
+  static fun parse(html);
+}
+
+external class Document {
+  fun querySelector(selector);
+  fun querySelectorAll(selector);
+}
+
+// Update declaration
+external class Element {
+  fun attr(name);
+  get text;
+  get innerHtml;
+  fun querySelector(selector);
+  fun querySelectorAll(selector);
+}
+
+class Source {
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en'
+    };
+  }
+
+  var id = 'community.source.artstation_html';
+  var version = '2.1.0'; // Version bumped for author search & detail view
+  var name = 'ArtStation (HTML)';
+  var description = 'ArtStation artwork source. Supports general search, author search, and detail view via HTML scraping.';
+  var author = 'community';
+  var icon = 'https://www.artstation.com/assets/favicon.ico';
+
+  fun init(context) {
+    print('[ArtStation-HTML] Initialized');
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        'key': 'base_url',
+        'type': 'text',
+        'label': 'Base URL',
+        'default': 'https://www.artstation.com',
+        'hint': 'ArtStation base URL'
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+          'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+          'accept-language': 'en-US,en;q=0.9',
+        }
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow Cloudflare redirects'
+      },
+      {
+        'key': 'max_preload',
+        'type': 'number',
+        'label': 'Max Preload Count',
+        'default': 5,
+        'hint': 'Limit to avoid blocking (0 = system default)'
+      }
+    ];
+  }
+
+  fun search(query, page, {config}) {
+    var baseUrl = config['base_url'] ?? 'https://www.artstation.com';
+    var headers = config['headers'] ?? {};
+    var allowNavigation = config['allow_navigation'] ?? true;
+    
+    // =============================================================
+    // LOGIC LAYER 2: Author Search
+    // Triggered when query starts with 'author:'
+    // =============================================================
+    if (query != null && query.indexOf('author:') == 0) {
+      var authorName = query.substring(7).trim();
+      print('[ArtStation-HTML] Author search for: ' + authorName);
+      
+      var url = baseUrl + '/search/artists?sort_by=followers&query=' + authorName;
+      
+      return Webview.fetch(url, waitFor: 'artist-view-list-item', headers: headers, allowNavigation: allowNavigation).then((htmlContent) {
+        if (htmlContent == null || htmlContent == '') return [];
+        
+        var doc = Html.parse(htmlContent);
+        // Find the first artist in the list, assuming it's the most relevant one
+        var artistItem = doc.querySelector('artist-view-list-item'); 
+        if (artistItem == null) return [];
+        
+        // --- Parse Author Info from the container ---
+        var authorNameEl = artistItem.querySelector('a.text-white');
+        var author = authorNameEl != null ? authorNameEl.text : 'Unknown Artist';
+        
+        var avatarEl = artistItem.querySelector('img.rounded-circle');
+        var authorAvatar = avatarEl != null ? avatarEl.attr('src') : '';
+        
+        var results = [];
+        var projectItems = artistItem.querySelectorAll('a.sample-projects-item');
+        
+        print('[ArtStation-HTML] Found ' + projectItems.length.toString() + ' projects for author ' + author);
+        
+        // --- Loop through the author's sample projects ---
+        for (var i = 0; i < projectItems.length; i++) {
+          var project = projectItems[i];
+          var projectUrl = project.attr('href');
+          
+          if (projectUrl != null && projectUrl.contains('/artwork/')) {
+            var hashId = projectUrl.split('/artwork/')[1];
+            
+            var imgEl = project.querySelector('img.img');
+            if (imgEl == null) continue;
+            
+            var thumbnailUrl = imgEl.attr('src');
+            if (thumbnailUrl == null) continue;
+            
+            var largeUrl = thumbnailUrl.replaceAll('smaller_square', 'large');
+            var title = imgEl.attr('alt') ?? 'Untitled';
+            
+            results.add({
+              'id': hashId,
+              'url': largeUrl,
+              'thumbnail': thumbnailUrl,
+              'title': title,
+              'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en',
+              'authorAvatar': authorAvatar,
+              'tags': [title]
+            });
+          }
+        }
+        return results;
+      });
+    } 
+    // =============================================================
+    // LOGIC LAYER 1: Standard Search (Your Original Logic, Preserved and Fixed)
+    // =============================================================
+    else {
+      print('[ArtStation-HTML] Standard Search Query: ' + (query ?? 'null') + ' | Page: ' + page.toString());
+      var url = '';
+      if (query != null && query != '') {
+        url = baseUrl + '/search?sort_by=recent&query=' + query;
+      } else {
+        url = baseUrl + '/?sort_by=community&dimension=all';
+      }
+
+      return Webview.fetch(url, waitFor: '.gallery-grid-item', headers: headers, allowNavigation: allowNavigation).then((htmlContent) {
+          if (htmlContent == null || htmlContent == '') return [];
+
+          var doc = Html.parse(htmlContent);
+          var items = [];
+          var gridItems = doc.querySelectorAll('.gallery-grid-item');
+          
+          print('[ArtStation-HTML] Found ' + gridItems.length.toString() + ' gallery items');
+
+          // Using a standard for loop for better compatibility
+          for (var i = 0; i < gridItems.length; i++) {
+              var item = gridItems[i];
+              
+              // --- KEY FIX: Find the artwork link to get the hashId ---
+              var artworkLinkEl = item.querySelector('a[href*="/artwork/"]');
+              if (artworkLinkEl == null) continue;
+              
+              var artworkUrl = artworkLinkEl.attr('href');
+              if (artworkUrl == null || !artworkUrl.contains('/artwork/')) continue;
+              var hashId = artworkUrl.split('/artwork/')[1];
+              
+              var imgEl = item.querySelector('img.gallery-grid-background-image');
+              if (imgEl == null) continue;
+
+              var imageUrl = imgEl.attr('src');
+              if (imageUrl == null || imageUrl.contains('avatars')) continue;
+
+              var largeUrl = imageUrl.replaceAll('smaller_square', 'large');
+              var title = imgEl.attr('alt') ?? 'Untitled';
+              
+              var author = 'Unknown';
+              var authorAvatar = '';
+              var avatarEl = item.querySelector('img.rounded-circle');
+              if (avatarEl != null) {
+                  author = avatarEl.attr('alt') ?? 'Unknown';
+                  authorAvatar = avatarEl.attr('src') ?? '';
+              }
+              
+              items.add({
+                  'id': hashId, // CRITICAL FIX: Use the parsed hashId for getDetail to work
+                  'url': largeUrl,
+                  'thumbnail': imageUrl,
+                  'title': title,
+                  'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en',
+                  'authorAvatar': authorAvatar,
+                  'tags': [title]
+              });
+          }
+          print('[ArtStation-HTML] 鉁?Parsed ' + items.length.toString() + ' items.');
+          return items;
+      });
+    }
+  }
+
+  // =============================================================
+  // NEW FUNCTION: Get Artwork Details
+  // Fetches and parses the single artwork page.
+  // =============================================================
+  fun getDetail(wallpaperId) {
+    var url = 'https://www.artstation.com/artwork/' + wallpaperId;
+    print('[ArtStation-HTML] Getting details for ' + wallpaperId);
+    
+    // Wait for a core element on the project page
+    return Webview.fetch(url, waitFor: 'div.project-assets').then((htmlContent) {
+      if (htmlContent == null || htmlContent == '') return null;
+      
+      var doc = Html.parse(htmlContent);
+      
+      // --- Parse All Images ---
+      var images = [];
+      var highResUrl = '';
+      var assetElements = doc.querySelectorAll('project-asset div.asset-image picture');
+      for (var i = 0; i < assetElements.length; i++) {
+          var picture = assetElements[i];
+          // Prioritize the 4K source for the highest quality
+          var source4k = picture.querySelector('source[media="(min-width: 1920px)"]');
+          var imageUrl = '';
+
+          if (source4k != null) {
+              imageUrl = source4k.attr('srcset');
+          } else {
+              // Fallback to the main image tag if 4k source is not available
+              var imgEl = picture.querySelector('img.img-fluid');
+              if (imgEl != null) {
+                  imageUrl = imgEl.attr('src');
+              }
+          }
+          
+          if (imageUrl != null && imageUrl != '') {
+              images.add(imageUrl);
+              if (highResUrl == '') highResUrl = imageUrl; // Set first found image as main
+          }
+      }
+      
+      // --- Parse Metadata ---
+      var titleEl = doc.querySelector('h3.project-description-title');
+      var title = titleEl != null ? titleEl.text.trim() : '';
+
+      var descriptionEl = doc.querySelector('read-more.project-description div');
+      var description = descriptionEl != null ? descriptionEl.innerHtml : '';
+      
+      var authorEl = doc.querySelector('a.project-author-name');
+      var author = authorEl != null ? authorEl.text.trim() : '';
+      var authorUrl = authorEl != null ? ('https://www.artstation.com' + authorEl.attr('href')) : '';
+      
+      var avatarEl = doc.querySelector('img.project-author-avatar');
+      var authorAvatar = avatarEl != null ? avatarEl.attr('src') : '';
+
+      // --- Parse Tags ---
+      var tags = [];
+      var tagElements = doc.querySelectorAll('ul.project-tags a.project-tag-item');
+      for (var i = 0; i < tagElements.length; i++) {
+        var tagText = tagElements[i].text;
+        if (tagText.startsWith('#')) {
+            tags.add(tagText.substring(1)); // Remove '#'
+        } else {
+            tags.add(tagText);
+        }
+      }
+      
+      return {
+        'id': wallpaperId,
+        'title': title,
+        'images': images, // List of all found images
+        'highResUrl': highResUrl, // The best quality image
+        'author': author,
+      'icon': icon,
+      'languages': ['en'],
+      'default_language': 'en',
+        'authorAvatar': authorAvatar,
+        'authorUrl': authorUrl,
+        'description': description,
+        'tags': tags,
+      };
+    });
+  }
+}
+
+export { Source }

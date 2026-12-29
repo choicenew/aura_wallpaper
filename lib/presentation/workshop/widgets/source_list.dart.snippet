@@ -1,0 +1,31 @@
+  Widget _buildIcon(BuildContext context, String? iconUrl) {
+    if (iconUrl != null && iconUrl.isNotEmpty) {
+      if (iconUrl.startsWith('http')) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            iconUrl,
+            width: 40,
+            height: 40,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Icon(Icons.image,
+                color: Theme.of(context).colorScheme.onSurface),
+          ),
+        );
+      } else {
+        // Asset
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(
+            iconUrl,
+            width: 40,
+            height: 40,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Icon(Icons.image,
+                color: Theme.of(context).colorScheme.onSurface),
+          ),
+        );
+      }
+    }
+    return Icon(Icons.image, color: Theme.of(context).colorScheme.onSurface);
+  }

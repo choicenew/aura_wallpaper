@@ -1,0 +1,151 @@
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+
+class Source {
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon,
+      'languages': ['zh-CN', 'en'],
+      'default_language': 'zh-CN'
+    };
+  }
+
+  var id = 'community.source.bing';
+  var version = '1.0.2';
+  var name = 'Bing Wallpaper';
+  var description = 'Daily Bing Wallpapers';
+  var author = 'Community';
+  var icon = 'https://img.icons8.com/?size=512&id=pOADWgX6vV63&format=png';
+  
+  var client;
+
+  fun init(context) {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://cn.bing.com/HPImageArchive.aspx",
+        "hint": "Bing API URL"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+        }
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects'
+      },
+      {
+        "key": "mkt",
+        "type": "text", 
+        "label": "Market",
+        "default": "zh-CN",
+        "hint": "zh-CN, en-US, ja-JP etc."
+      },
+      {
+        "key": "resolution",
+        "type": "text",
+        "label": "Resolution",
+        "default": "UHD",
+        "hint": "UHD, 1920x1080"
+      },
+       {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Show NSFW",
+        "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 1
+      }
+    ];
+  }
+
+  async fun search(query, page, {config}) {
+    if (page > 1) return []; 
+    
+    var baseUrl = 'https://cn.bing.com/HPImageArchive.aspx';
+    var mkt = 'zh-CN';
+    var resolution = 'UHD';
+    
+    if (config != null) {
+       if (config['base_url'] != null) baseUrl = config['base_url'];
+       if (config['mkt'] != null) mkt = config['mkt'];
+       if (config['resolution'] != null) resolution = config['resolution'];
+    }
+
+    var params = {
+       'format': 'js',
+       'idx': '0',
+       'n': '8', 
+       'mkt': mkt
+    };
+
+    var res = await client.get_req(baseUrl, queryParameters: params);
+    if (res.statusCode != 200) return [];
+    var data = res.data;
+    var images = data['images'];
+    if (images == null) return [];
+
+    var results = [];
+    for (var i=0; i<images.length; i++) {
+        var item = images[i];
+        var host = 'https://cn.bing.com';
+        var urlBase = item['urlbase'];
+        var fullUrl = host + urlBase + '_' + resolution + '.jpg'; 
+        
+        results.add({
+           'id': item['hsh'], 
+           'url': fullUrl,
+           'thumbnail': host + item['url'], 
+           'title': item['title'] ?? item['copyright'],
+           'description': item['copyright'],
+           'author': 'Microsoft Bing',
+           'published_at': item['startdate'],
+           'originUrl': item['copyrightlink'],
+           'tags': []
+        });
+    }
+    return results;
+  }
+
+  fun getDetail(id) {
+     return null; 
+  }
+}
+
+export { Source }

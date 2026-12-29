@@ -1,0 +1,418 @@
+// =================================================================================
+// PIXIV PLUGIN (App API + CN Proxy + OAuth PKCE + DoH)
+// Version: 3.0.7 (Fixed DateTime & Added Manifest)
+// =================================================================================
+
+import 'module:host_webview' as webview;
+import 'module:crypto' as crypto;
+import 'module:http' as http;
+import 'module:host_html' as html;
+import 'module:regex' as regex;
+import 'module:future' as future;
+import 'module:datetime' as datetime;
+import 'module:utf8' as utf8;
+import 'module:user' as user;
+import 'module:storage' as storage;
+
+// Type Aliases
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var Crypto = crypto.Crypto;
+var Regex = regex.Regex;
+var FutureUtils = future.FutureUtils;
+var DateTime = datetime.DateTime;
+var Duration = datetime.Duration;
+var Utf8Codec = utf8.Utf8Codec;
+var HtmlDocument = html.Document; 
+var HtmlElement = html.Element;
+
+// [Global Bindings]
+var User = user.User;
+var Storage = storage.Storage;
+
+// -----------------------------------------------------------------------------------
+// SECTION 3: PLUGIN IMPLEMENTATION
+// -----------------------------------------------------------------------------------
+class Source {
+  var id = 'community.source.pixiv_sf'; 
+  var version = '3.0.7';
+  var name = 'Pixiv App (SF)';
+  var description = 'Pixiv App API (PKCE + CN Direct) - Single File';
+  var author = 'Community';
+
+  // [FIX] Added manifest function as requested
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Pixiv_Icon.svg/330px-Pixiv_Icon.svg.png',
+      'languages': ['en', 'ja', 'zh-CN'], // [NEW] Supports multiple languages via automatic translation on Host
+      'default_language': 'en' // [NEW] Default fallback
+    };
+  }
+
+  var client;
+  var isCN = false; // [USER REQUEST] Revert to Domain Connection
+  
+  var ipMap = {
+    'i.pximg.net': '210.140.92.144',
+    's.pximg.net': '210.140.92.143', 
+    'app-api.pixiv.net': '210.140.139.155',
+    'oauth.secure.pixiv.net': '210.140.139.155'
+  };
+
+  var CLIENT_ID = 'MOBrBDS8blbauoSck0ZfDbtuzpyT';
+  var CLIENT_SECRET = 'lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj';
+  var HASH_SALT = '28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c';
+  var REDIRECT_URI = 'https://app-api.pixiv.net/web/v1/users/auth/pixiv/callback';
+
+  var PKCE_VERIFIER = 'aura_wallpaper_fixed_verifier_2026_updated_v2';
+  var PKCE_CHALLENGE = 'q0wIiPierLHpqMMgBG75Q7cMYaMaGaKNVqbiINvm-_w';
+
+  var _accessToken = '';
+  var _refreshToken = '';
+
+  // =================================================================================
+  // INIT
+  // =================================================================================
+  fun init(context) {
+    // [Reference] UA from PiPixiv-master/NetworkUtil.kt
+    // PixivAndroidApp/6.158.0 (Android 11.0; Pixel 5)
+    var ua = 'PixivAndroidApp/6.158.0 (Android 11.0; Pixel 5)';
+    
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': ua,
+        'App-OS': 'android',
+        'App-OS-Version': '11.0',
+        'App-Version': '6.158.0',
+        'Accept-Language': 'zh_CN',
+        'App-Accept-Language': 'zh-hans' // [Reference]
+      },
+      enableUnsafeSsl: true // [FIX] Enable SSL bypass for Direct IP
+    );
+    client = HttpClient(options);
+  }
+
+  // =================================================================================
+  // CONFIG
+  // =================================================================================
+  fun getConfigSchema() {
+    var loginUrl = 'https://app-api.pixiv.net/web/v1/login?code_challenge=' + PKCE_CHALLENGE + '&code_challenge_method=S256&client=pixiv-android';
+    
+    return [
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+           'user-agent': webview.Webview.getUserAgent(), 
+          // 'accept': 'application/json, text/plain, */*',
+          // 'accept-language': 'zh_CN',
+          //  'app-os': 'android',
+         //  'app-os-version': '11.0',
+         //  'app-version': '6.158.0'
+        }
+      },
+      {
+        "key": "refresh_token",
+        "type": "text",
+        "label": "Refresh Token / Auth Code",
+        "default": "",
+        "hint": "Paste Refresh Token OR the 'code' from Login callback."
+      },
+      {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Show R-18",
+        "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'login_button', 
+        'default': loginUrl
+      },
+      {
+         'key': 'auth_interception',
+         'type': 'hidden',
+         'default': {
+             'scheme': 'pixiv',
+             'pattern': 'code=([a-zA-Z0-9_\\-]+)',
+             'target': 1,
+             'mode': 'param',
+             'target_key': 'refresh_token' 
+         }
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3
+      }
+    ];
+  }
+
+  // =================================================================================
+  // AUTH HELPERS
+  // =================================================================================
+  fun _getAuthHeaders() {
+    var now = DateTime.now();
+    var iso = now.toIso8601String();
+    var codec = Utf8Codec();
+    var bytes = codec.encode(iso + HASH_SALT);
+    var hash = Crypto.hexEncode(Crypto.md5(bytes));
+
+    var headers = {
+      'X-Client-Time': iso,
+      'X-Client-Hash': hash,
+    };
+    debugPrint('[Pixiv] HashGen: Time=' + iso + ', Hash=' + hash);
+    if (_accessToken != '') {
+       headers['Authorization'] = 'Bearer ' + _accessToken;
+    }
+    return headers;
+  }
+  
+  // =================================================================================
+  // AUTH FLOW (Smart Exchange)
+  // =================================================================================
+  async fun _ensureAuth(config) {
+     var inputToken = config['refresh_token'];
+     debugPrint('[Pixiv] Checking Auth. InputToken present: ${inputToken != null && inputToken != ''}');
+     debugPrint('[Pixiv] Current AccessToken present: ${_accessToken != ''}');
+
+     // Use global Future wrapper to ensure .then() works
+     if (inputToken == null || inputToken == '') {
+        debugPrint('[Pixiv] ❌ Missing Refresh Token in Config');
+        return Future(() => false);
+     }
+
+     // Use global Future wrapper
+     if (_accessToken != '') return Future(() => true);
+     
+     var success = await _tryRefreshToken(inputToken, config: config);
+     if (success) return true;
+     
+     debugPrint('[Pixiv] Refresh failed, trying as Auth Code...');
+     return await _tryAuthCode(inputToken, config: config);
+  }
+
+  async fun _tryRefreshToken(token, {config}) {
+     var url = 'https://oauth.secure.pixiv.net/auth/token';
+     if (isCN) url = url.replaceFirst('oauth.secure.pixiv.net', ipMap['oauth.secure.pixiv.net']);
+     
+     var headers = _getAuthHeaders();
+     if (isCN) headers['Host'] = 'oauth.secure.pixiv.net';
+     
+     debugPrint('[Pixiv] _tryRefreshToken Headers: ' + headers.toString());
+     
+     var data = 'client_id=' + CLIENT_ID + 
+         '&client_secret=' + CLIENT_SECRET + 
+         '&grant_type=refresh_token' + 
+         '&refresh_token=' + token + 
+         '&include_policy=true';
+
+     headers['Content-Type'] = 'application/x-www-form-urlencoded';
+     debugPrint('[Pixiv] _tryRefreshToken Data: ' + data);
+     
+     var res = await client.post(url, data: data, options: {'headers': headers});
+     if (res.statusCode == 200) {
+        var body = res.data;
+        _accessToken = body['access_token'];
+        _refreshToken = body['refresh_token'];
+        debugPrint('[Pixiv] ✅ Refresh Success');
+        
+        // [NEW] Persist updated token to host DB
+        if (config != null) {
+            config['refresh_token'] = _refreshToken;
+            User.updateConfig(id, config);
+            debugPrint('[Pixiv] 💾 Persisted NEW refresh_token to DB');
+        }
+        return true; 
+     }
+     return false;
+  }
+  
+  async fun _tryAuthCode(code, {config}) {
+     var url = 'https://oauth.secure.pixiv.net/auth/token';
+     if (isCN) url = url.replaceFirst('oauth.secure.pixiv.net', ipMap['oauth.secure.pixiv.net']);
+     
+     var headers = _getAuthHeaders();
+     if (isCN) headers['Host'] = 'oauth.secure.pixiv.net';
+     debugPrint('[Pixiv] _tryAuthCode Headers: ' + headers.toString());
+
+     var data = 'client_id=' + CLIENT_ID + 
+         '&client_secret=' + CLIENT_SECRET + 
+         '&grant_type=authorization_code' + 
+         '&code=' + code + 
+         '&code_verifier=' + PKCE_VERIFIER + 
+         '&redirect_uri=https%3A%2F%2Fapp-api.pixiv.net%2Fweb%2Fv1%2Fusers%2Fauth%2Fpixiv%2Fcallback' + 
+         '&include_policy=true';
+
+     headers['Content-Type'] = 'application/x-www-form-urlencoded';
+     debugPrint('[Pixiv] _tryAuthCode Data: ' + data);
+
+     var res = await client.post(url, data: data, options: {'headers': headers});
+     if (res.statusCode == 200) {
+        var body = res.data;
+        _accessToken = body['access_token'];
+        _refreshToken = body['refresh_token'];
+        debugPrint('[Pixiv] ✅ Code Exchange Success!');
+        debugPrint('[Pixiv] NEW REFRESH TOKEN (Please Save): ' + _refreshToken);
+
+        // [NEW] Persist updated token to host DB
+        if (config != null) {
+            config['refresh_token'] = _refreshToken;
+            User.updateConfig(id, config);
+            debugPrint('[Pixiv] 💾 Persisted NEW refresh_token to DB');
+        }
+        return true;
+     }
+     debugPrint('[Pixiv] Code Exchange Failed: ' + res.statusCode.toString());
+     return false;
+  }
+
+  // =================================================================================
+  // NETWORK & SEARCH
+  // =================================================================================
+  fun _rewriteUrl(url) {
+    if (!isCN) return url;
+    if (url == null) return '';
+    for (var domain in ipMap.keys) {
+      if (url.indexOf(domain) != -1) {
+         return url.replaceFirst(domain, ipMap[domain]);
+      }
+    }
+    return url;
+  }
+  
+  fun _getHostHeader(url) {
+     if (!isCN) return {};
+     if (url == null) return {};
+     for (var domain in ipMap.keys) {
+       if (url.indexOf(ipMap[domain]) != -1) {
+          return {'Host': domain};
+       }
+     }
+     return {};
+  }
+
+  async fun search(query, page, {config}) {
+    debugPrint('[Pixiv] Search Triggered. Query: ' + query.toString());
+    var finalQuery = (query ?? '').trim();
+    if (finalQuery == 'random') finalQuery = '';
+    
+     if (config == null) {
+        debugPrint('[Pixiv] ❌ Config is NULL');
+        return [];
+     }
+    // print('[Pixiv] Config Dump: ' + config.toString());
+    
+    var success = await _ensureAuth(config);
+    if (!success) {
+       debugPrint('[Pixiv] ❌ Auth Check Failed (Returned False)');
+       return [];
+    }
+    
+    var params = {
+       'filter': 'for_android',
+       'include_translated_tag_results': 'true',
+       'merge_plain_keyword_results': 'true'
+    };
+    var endpoint = '/v1/illust/recommended'; 
+    
+    if (finalQuery != '') {
+       if (finalQuery.indexOf('author:') == 0) {
+          endpoint = '/v1/user/illusts';
+          params['user_id'] = finalQuery.substring(7);
+          params['type'] = 'illust';
+       } else {
+          endpoint = '/v1/search/illust';
+          params['word'] = finalQuery;
+          params['search_target'] = 'partial_match_for_tags'; 
+          params['sort'] = 'date_desc';
+       }
+    } else {
+       params['content_type'] = 'illust'; 
+    }
+
+    var baseUrl = 'https://app-api.pixiv.net';
+    var finalUrl = baseUrl + endpoint;
+    var headers = _getAuthHeaders();
+    
+    if (isCN) {
+       finalUrl = finalUrl.replaceFirst('app-api.pixiv.net', ipMap['app-api.pixiv.net']);
+       headers['Host'] = 'app-api.pixiv.net';
+    }
+
+    var res = await client.get_req(finalUrl, queryParameters: params, options: {'headers': headers});
+    debugPrint('[Pixiv] Search Response Headers: ' + headers.toString());
+    debugPrint('[Pixiv] Search Status: ' + res.statusCode.toString());
+    if (res.statusCode != 200) {
+       debugPrint('[Pixiv] ❌ Search Failed Body: ' + res.data.toString());
+       return [];
+    }
+    var body = res.data;
+    // debugPrint('[Pixiv] Body: ' + body.toString());
+    var list = body['illusts'];
+    if (list == null) {
+       debugPrint('[Pixiv] ❌ No "illusts" in body.');
+       return [];
+    }
+    
+    var wallpapers = [];
+    for (var item in list) {
+       var w = _mapEntity(item);
+       if (w != null) wallpapers.add(w);
+    }
+    return wallpapers;
+  }
+  
+  fun _mapEntity(item) {
+     if (item['image_urls'] == null) return null;
+     var base = item['image_urls']['large'] ?? item['image_urls']['medium'];
+     if (item['meta_single_page'] != null && item['meta_single_page']['original_image_url'] != null) {
+        base = item['meta_single_page']['original_image_url'];
+     }
+     if (item['page_count'] > 1 && item['meta_pages'] != null && item['meta_pages'].length > 0) {
+        base = item['meta_pages'][0]['image_urls']['original']; 
+     }
+     
+     var finalUrl = _rewriteUrl(base);
+     var headers = {
+       'Referer': 'https://www.pixiv.net/',
+       'User-Agent': Webview.getUserAgent(),
+     };
+     var hostMap = _getHostHeader(finalUrl);
+     if (hostMap['Host'] != null) headers['Host'] = hostMap['Host'];
+
+     var user = item['user'] ?? {};
+     var userAvatar = (user['profile_image_urls'] != null) ? user['profile_image_urls']['medium'] : '';
+
+     var tagList = [];
+     if (item['tags'] != null) {
+        for (var t in item['tags']) {
+           tagList.add(t['name']);
+        }
+     }
+
+     return {
+        'id': item['id'].toString(),
+        'url': finalUrl,
+        'thumbnail': finalUrl, 
+        'title': item['title'] ?? 'Untitled',
+        'author': user['name'] ?? 'Unknown',
+        'authorAvatar': _rewriteUrl(userAvatar),
+        'httpHeaders': headers,
+        'is_nsfw': (item['x_restrict'] != null && item['x_restrict'] > 0),
+        'tags': tagList
+     };
+  }
+}
+
+export { Source }

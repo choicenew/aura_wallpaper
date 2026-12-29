@@ -1,0 +1,80 @@
+import 'module:http' as http;
+import 'module:crypto' as crypto;
+import 'module:host_webview' as webview;
+import 'module:src/constants.ht' as consts;
+
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var Crypto = crypto.Crypto;
+var Constants = consts.Constants;
+
+class PixivNetwork {
+  var client;
+  var _accessToken = '';
+  var _refreshToken = '';
+  var isCN = true; // Default to optimized mode
+
+  fun init() {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Constants.USER_AGENT,
+        'App-OS': Constants.APP_OS,
+        'App-Version': Constants.APP_VERSION,
+        'Accept-Language': 'zh_CN'
+      }
+    );
+    client = HttpClient(options);
+  }
+  
+  fun setTokens(access, refresh) {
+    _accessToken = access;
+    _refreshToken = refresh;
+  }
+  
+  fun getAccessToken() { return _accessToken; }
+  fun getRefreshToken() { return _refreshToken; }
+
+  // Logic from NetworkUtil.kt: addAuthHeader
+  fun _getHeaders() {
+    var now = DateTime.now();
+    var iso = now.toIso8601String(); 
+    var hash = Crypto.md5(iso + Constants.HASH_SALT);
+
+    var headers = {
+      'X-Client-Time': iso,
+      'X-Client-Hash': hash,
+      'User-Agent': Constants.USER_AGENT,
+      'App-OS': Constants.APP_OS,
+      'App-Version': Constants.APP_VERSION,
+      'Accept-Language': 'zh_CN'
+    };
+    
+    if (_accessToken != '') {
+       headers['Authorization'] = 'Bearer ' + _accessToken;
+    }
+    
+    return headers;
+  }
+
+  // Rewrite logic (Simulating Custom DNS/Host Header)
+  fun request(method, endpoint, {params, data, isAuth}) {
+    var host = isAuth ? Constants.AUTH_HOST : Constants.API_HOST;
+    var url = 'https://' + host + endpoint;
+    
+    var headers = _getHeaders();
+    
+    if (isCN) {
+      if (Constants.IP_MAP.containsKey(host)) {
+        var ip = Constants.IP_MAP[host];
+        url = url.replaceFirst(host, ip);
+        headers['Host'] = host; // SNI Spoof / Host Header
+      }
+    }
+
+    if (method == 'GET') {
+      return client.get_req(url, queryParameters: params, options: {'headers': headers});
+    } else {
+      return client.post(url, data: data, options: {'headers': headers, 'content-type': 'application/x-www-form-urlencoded'});
+    }
+  }
+}

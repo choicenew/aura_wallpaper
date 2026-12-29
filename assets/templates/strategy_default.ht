@@ -1,0 +1,369 @@
+import 'module:battery' as Battery;
+import 'module:time' as Time;
+import 'module:location' as Location;
+import 'module:usage' as Usage;
+// [Architecture] Independent Bindings
+import 'module:battery' as Battery;
+import 'module:weather' as Weather;
+import 'module:network' as Network;
+// import 'module:usage'
+// import 'module:motion'
+// import 'module:time'
+// import 'module:location';
+import 'module:weather' as Weather;
+
+class Strategy {
+  var id = 'official.strategy.smart_v2';
+  var version = '2.2.0';
+  var name = 'Smart Brain V2 (Pure)';
+  var description = 'Dynamic scoring engine with independent sensor modules (Battery, Time, Location, Usage, Motion).';
+
+  // --- 1. Perception & Configuration ---
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "eco_threshold",
+        "type": "slider",
+        "label": "Eco Mode Threshold (%)",
+        "default": 20,
+        "min": 5,
+        "max": 50
+      },
+      {
+        "key": "therapy_threshold",
+        "type": "slider",
+        "label": "Therapy Trigger (Hours Usage)",
+        "default": 4,
+        "min": 1,
+        "max": 12
+      },
+      {
+        "key": "sleep_start",
+        "type": "time",
+        "label": "Sleep Mode Start",
+        "default": "23:00"
+      },
+      {
+        "key": "enable_network",
+        "type": "bool",
+        "label": "Allow Network Fallback",
+        "default": true
+      },
+      {
+        "key": "simple_mode",
+        "type": "bool",
+        "label": "Simple Mode (Shuffle)",
+        "default": false
+      },
+      {
+        "key": "allowed_collections",
+        "type": "collections",
+        "label": "Allowed Collections (Whitelist)",
+        "default": []
+      },
+      {
+         "key": "weather_cozy_rain",
+         "type": "bool",
+         "label": "Use 'Cozy' mode for Rain/Snow",
+         "default": true
+      },
+      {
+         "key": "motion_sensitivity",
+         "type": "slider",
+         "label": "Motion Sensitivity (High = Easier)",
+         "default": 150,
+         "min": 50,
+         "max": 300
+      }
+    ];
+  }
+
+  // --- 2. The Brain (Decision Engine) ---
+  fun decide(config) {
+    print('[Strategy] Smart Brain Thinking...');
+    
+    // Config Defaults
+    var simpleMode = config['simple_mode'] ?? false;
+    var allowedCollections = config['allowed_collections'] ?? [];
+    var ecoLimit = config['eco_threshold'] ?? 20;
+    var therapyLimit = config['therapy_threshold'] ?? 4;
+    var allowNet = config['enable_network'] ?? true;
+    var useCozyRain = config['weather_cozy_rain'] ?? true;
+    var motionThreshold = config['motion_sensitivity'] ?? 150;
+
+    // --- Simple Mode Shortcut ---
+    if (simpleMode) {
+       print('[Strategy] Simple Mode Active. Bypassing Scoring.');
+       return {
+          'mode': 'simple',
+          'source': 'local',
+          'allowNetwork': false, // Simple mode focuses on local collections
+          'tags': ['shuffle'],
+          'color': '#000000',
+          'constraints': {
+             'allowed_collections': allowedCollections
+          }
+       };
+    }
+
+    // A. Perception (Gather Inputs)
+    // 1. Battery (Module: battery)
+    var battery = Battery.level; // Direct access
+    print('[Strategy] Battery Level: ' + battery.toString());
+    
+    // 2. Time (Module: time)
+    var hour = Time.hour; // Direct access
+    print('[Strategy] Current Hour: ' + hour.toString());
+    
+    // 3. Usage Stats (Module: usage)
+    var usageHours = 0.0;
+    var usageMap = Usage.getTodayUsage();
+    if (usageMap != null) {
+      for (var k in usageMap.keys) {
+         usageHours = usageHours + (usageMap[k] / 60.0);
+      }
+    }
+    print('[Strategy] Total Daily Usage: ' + usageHours.toString() + ' hours');
+
+    // 4. Motion (Module: motion)
+    var accel = Motion.getAccelerometer();
+    var isMoving = false;
+    if (accel != null) {
+       var mag = (accel['x']*accel['x'] + accel['y']*accel['y'] + accel['z']*accel['z']);
+       if (mag > motionThreshold) isMoving = true; // User defined threshold
+       print('[Strategy] Motion Magnitude: ' + mag.toString() + ' (Thresh: ' + motionThreshold.toString() + ')');
+    }
+
+    // 4. Location & Weather (Extended)
+    var loc = Location.getCurrentPosition(); 
+    var weather = null;
+    
+    // Default Factors
+    var isDay = (hour >= 6 && hour < 18);
+    var uvIndex = 0.0;
+    var humidity = 50.0;
+    var visibility = 10000.0;
+    var windSpeed = 0.0;
+    
+    if (loc != null) {
+       print('[Strategy] Location: ' + loc.toString());
+       // Fetch Weather (Now returns {weather: ..., air_quality: ...})
+       var fullData = await Weather.fetch(loc['latitude'], loc['longitude']);
+       
+       if (fullData != null && fullData['error'] == null) {
+          weather = fullData['weather'];
+          var aqi = fullData['air_quality'];
+          
+          if (weather != null) {
+             var curr = weather['current'];
+             var daily = weather['daily'];
+             
+             if (curr != null) {
+                humidity = (curr['humidity'] ?? 50).toDouble();
+                visibility = (curr['visibility'] ?? 10000).toDouble();
+                windSpeed = (curr['wind_speed'] ?? 0).toDouble();
+                isDay = curr['is_day'] == true;
+                print('[Strategy] Weather Current: Hum:$humidity, Vis:$visibility, Wind:$windSpeed, IsDay:$isDay');
+             }
+             
+             if (daily != null) {
+                uvIndex = (daily['uv_max'] ?? 0).toDouble();
+                var rainProb = (daily['rain_prob'] ?? 0).toDouble();
+                print('[Strategy] Weather Daily: UV Max:$uvIndex, RainProb:$rainProb');
+             }
+          }
+          
+          if (aqi != null) {
+             var currAqi = aqi['current'];
+             if (currAqi != null) {
+                var pm25 = (currAqi['pm2_5'] ?? 0).toDouble();
+                var usAqi = (currAqi['aqi_us'] ?? 0).toDouble();
+                print('[Strategy] Air Quality: AQI(US):$usAqi, PM2.5:$pm25');
+                
+                // AQI Logic -> "Purify" / "Indoor"
+                if (usAqi > 100) {
+                   scores['indoor'] = scores['indoor'] + 40; // High pollution -> Indoor
+                   scores['foggy'] = scores['foggy'] + 30;   // Smog -> Foggy/Haze
+                   print('[Strategy] High Pollution detected. Boosting Indoor/Foggy.');
+                }
+             }
+          }
+       }
+    }
+    
+    // B. Scoring (Calculate Weights)
+    var scores = {
+      'eco': 0, 'therapy': 0, 'sleep': 0, 'active': 0, 'cozy': 0,
+      'explore': 40, // Base score
+      'foggy': 0, 'windy': 0, 'tropical': 0, 'indoor': 0
+    };
+
+    // ... (Eco, Therapy, Sleep, Active logic same) ...
+    if (battery <= ecoLimit) scores['eco'] = 100;
+    else if (battery <= ecoLimit + 10) scores['eco'] = 50;
+    
+    if (usageHours >= therapyLimit) scores['therapy'] = 80;
+    
+    if (isMoving) scores['active'] = 75;
+
+    // Advanced Weather Logic
+    if (weather != null) {
+       // Visibility < 2km -> Foggy
+       if (visibility < 2000) {
+          scores['foggy'] = scores['foggy'] + 70;
+       }
+       
+       // Strong Wind
+       if (windSpeed > 20) {
+          scores['windy'] = 60;
+       }
+       
+       // High Humidity + Warm -> Tropical
+       if (humidity > 80 && (weather['current']['temp'] ?? 20) > 25) {
+          scores['tropical'] = 65;
+       }
+       
+       // High UV -> Indoor
+       if (uvIndex > 6) {
+          scores['indoor'] = scores['indoor'] + 50; 
+       }
+
+       // Rain/Snow Logic
+       var wCode = weather['current']['code'] ?? 0;
+       if ((wCode >= 51 && wCode <= 67) || (wCode >= 80) || (wCode >= 71 && wCode <= 77)) {
+          scores['cozy'] = 70;
+       }
+    }
+    
+    // Sleep Logic (refined with isDay)
+    if (!isDay && (hour >= 23 || hour < 5)) {
+       scores['sleep'] = 90;
+    }
+
+    print('[Strategy] Raw Scores: ' + scores.toString());
+
+    // --- C. Context Fusion (Neural-like weighted connections) ---
+    var winner = 'explore';
+    var maxScore = scores['explore'];
+
+    // Fusion 1: "Silent Hill" (Foggy + Night/Evening)
+    if (scores['foggy'] > 50 && !isDay) {
+       winner = 'mystery';
+       maxScore = 160;
+    }
+    // Fusion 2: "Storm Chaser" (Windy + Rain/Cozy)
+    else if (scores['windy'] > 50 && scores['cozy'] > 50) {
+       winner = 'storm';
+       maxScore = 170;
+    }
+    // Fusion 3: "Heatwave Shelter" (High UV + High Temp implicitly)
+    else if (scores['indoor'] > 50 && isDay) {
+       winner = 'shelter';
+       maxScore = 155;
+    }
+    // Fusion 4: "Deep Power Save"
+    else if (scores['eco'] > 50 && scores['sleep'] > 50) {
+       winner = 'deep_eco';
+       maxScore = 200;
+    }
+    // Fusion 5: "Digital Detox"
+    else if (scores['sleep'] > 50 && scores['therapy'] > 50) {
+       winner = 'detox';
+       maxScore = 200;
+    }
+    // Standard Winners
+    else {
+       // ... simple max check ...
+       for (var k in scores.keys) {
+          if (scores[k] > maxScore) {
+             winner = k;
+             maxScore = scores[k];
+          }
+       }
+    }
+    // Default: Winner Matches (Single Dimension)
+    else {
+       if (scores['active'] > maxScore) { winner = 'active'; maxScore = scores['active']; }
+       if (scores['cozy'] > maxScore) { winner = 'cozy'; maxScore = scores['cozy']; }
+       if (scores['sleep'] > maxScore) { winner = 'sleep'; maxScore = scores['sleep']; }
+       if (scores['therapy'] > maxScore) { winner = 'therapy'; maxScore = scores['therapy']; }
+       if (scores['eco'] > maxScore) { winner = 'eco'; maxScore = scores['eco']; }
+    }
+
+    print('[Strategy] Final Decision: ' + winner);
+
+    // D. Intent Construction (Output)
+    var intent = {
+      'mode': winner,
+      'source': 'local', // Default, logic may override
+      'allowNetwork': allowNet,
+      'tags': [],
+      'color': '#000000',
+      'constraints': { 'allowed_collections': allowedCollections }
+    };
+
+    // Apply Mode Specifics
+    if (winner == 'eco') {
+      intent['constraints']['brightness_max'] = 20;
+      intent['constraints']['oled'] = true;
+      intent['tags'] = ['dark', 'black', 'amoled'];
+      intent['allowNetwork'] = false;
+      intent['color'] = '#000000';
+    }
+    else if (winner == 'deep_eco') {
+      // Aggressive Eco
+      intent['constraints']['brightness_max'] = 0; // Lowest possible
+      intent['constraints']['oled'] = true;
+      intent['tags'] = ['pure black', 'void']; 
+      intent['allowNetwork'] = false;
+    }
+    else if (winner == 'detox') {
+      intent['tags'] = ['meditation', 'calm', 'zen', 'minimalist'];
+      intent['color'] = '#B2DFDB'; // Soft Teal
+    }
+    else if (winner == 'morning_boost') {
+      intent['tags'] = ['sunrise', 'motivation', 'running', 'bright'];
+      intent['color'] = '#FFD740'; // Amber
+      intent['source'] = 'network'; // Fresh content for morning
+    }
+    else if (winner == 'reading') {
+      intent['tags'] = ['book', 'library', 'fireplace', 'warm'];
+      intent['color'] = '#D7CCC8'; // Light Brown
+    }
+    else if (winner == 'active') {
+      intent['tags'] = ['sport', 'energy', 'dynamic', 'action'];
+      intent['color'] = '#FF3D00'; // Deep Orange
+    }
+    else if (winner == 'cozy') {
+      intent['tags'] = ['rain', 'window', 'indoor', 'chill'];
+      intent['color'] = '#795548'; // Brown
+    }
+    else if (winner == 'sleep') {
+      intent['constraints']['brightness_max'] = 10;
+      intent['tags'] = ['night', 'star', 'moon', 'dream'];
+      intent['allowNetwork'] = false; 
+      intent['color'] = '#050510';
+    }
+    else if (winner == 'therapy') {
+      intent['tags'] = ['nature', 'forest', 'green', 'waterfall'];
+      intent['color'] = '#2E7D32';
+    }
+    else {
+      // Explore / Normal (Default)
+      intent['allowNetwork'] = allowNet;
+      
+      if (allowNet) {
+         // If allowed, use network for discovery
+         // But honor whitelist if present? 
+         // Network usually ignores local whitelist unless specified logic
+         intent['source'] = 'network';
+         intent['tags'] = ['random'];
+      } else {
+         intent['source'] = 'local';
+         intent['tags'] = ['shuffle'];
+      }
+    }
+
+    return intent;
+  }
+}

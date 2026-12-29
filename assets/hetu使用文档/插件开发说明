@@ -1,0 +1,793 @@
+# Aura Wallpaper 插件开发完整指南
+
+> 从零到一，完整掌握 Hetu 插件的开发流程
+
+---
+
+## 📚 目录
+
+1. [快速开始](#快速开始)
+2. [插件类型](#插件类型)
+3. [开发工作流](#开发工作流)
+4. [Source 插件开发](#source-插件开发)
+5. [Strategy 插件开发](#strategy-插件开发)
+6. [调试与测试](#调试与测试)
+7. [发布与维护](#发布与维护)
+
+---
+
+## 快速开始
+
+### 5 分钟创建你的第一个插件
+
+#### 步骤 1: 选择插件类型
+
+- **Source 插件** - 提供壁纸数据源（如 API、网站爬虫）
+- **Strategy 插件** - 定义壁纸选择策略（如时间、天气、心情）
+
+#### 步骤 2: 复制模板
+
+```bash
+# 复制 Source 模板
+cp assets/scripts/source_waifu.ht assets/scripts/source_myapi.ht
+
+# 或复制 Strategy 模板
+cp assets/scripts/strategy_default.ht assets/scripts/strategy_custom.ht
+```
+
+#### 步骤 3: 修改关键信息
+
+```hetu
+// 1. 修改类名
+class Source {  // 或 class Strategy
+
+// 2. 修改导出
+export { Source }  // 或 export { Strategy }
+
+// 3. 实现必需方法
+fun init(context) { /* ... */ }
+fun search(query, page) { /* ... */ }  // Source 专用
+fun select(context, items) { /* ... */ }  // Strategy 专用
+```
+
+#### 步骤 4: 更新 Bootstrap
+
+```dart
+// lib/core/services/bootstrap_service.dart
+static const _bootstrapKey = 'bootstrapped_v30_release'; // 版本号 +1
+```
+
+#### 步骤 5: 热重启测试
+
+```
+按 'R' 键热重启 → 观察日志 → 验证功能
+- `search(query, page)` - 搜索壁纸
+- `fetch(id)` - 获取单个壁纸详情（可选）
+
+**返回格式：**
+```json
+[
+  {
+    "id": "12345",
+    "url": "https://example.com/image.jpg",
+    "thumbnail": "https://example.com/thumb.jpg",
+    "tags": ["waifu", "anime"],
+    "description": "A beautiful anime character"
+  }
+]
+```
+
+**典型应用场景：**
+- API 数据源（如 waifu.im）
+- 网站爬虫（如 pixiv、danbooru）
+- 本地文件系统
+
+---
+
+### Strategy 插件（策略）
+
+**作用：** 从壁纸列表中选择最合适的一张
+
+**必需方法：**
+- `init(context)` - 初始化
+- `select(context, items)` - 从列表中选择
+
+**Context 包含：**
+```hetu
+{
+  // 推荐使用 Time 类直接获取: var hour = Time.hour();
+  'time': { 'hour': 14, 'isDaytime': true },
+  'battery': { 'level': 85, 'isCharging': false },
+  'network': { 'type': 'wifi' },
+  'weather': { 'condition': 'sunny', 'temp': 25 },
+  'location': { 'lat': 39.9, 'lng': 116.4 }
+}
+```
+
+**返回格式：**
+```hetu
+// 返回选中的壁纸对象
+return items[selectedIndex];
+```
+
+**典型应用场景：**
+- 时间策略（早晨明亮，夜晚暗色）
+- 天气策略（晴天温暖色，雨天冷色）
+- 心情策略（根据用户交互历史）
+
+---
+
+## 开发工作流
+
+### 完整的开发流程图
+
+```
+┌──────────────────────────────────┐
+│  1. 需求分析                        │
+│  - 确定插件类型                     │
+│  - 定义功能需求                     │
+│  - 选择数据源/策略逻辑              │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  2. 设计 API 接口                   │
+│  - 研究目标 API 文档                │
+│  - 确定请求参数                     │
+│  - 确定响应格式                     │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  3. 编写 Hetu 脚本                  │
+│  - 创建 .ht 文件                    │
+│  - 实现必需方法                     │
+│  - 添加调试输出                     │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  4. 注册到数据库                    │
+│  - 更新 BootstrapService           │
+│  - 添加到 seed 列表                │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  5. 本地测试                        │
+│  - 热重启应用                       │
+│  - 检查插件加载日志                 │
+│  - 测试实际功能                     │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  6. 调试与优化                      │
+│  - 修复错误                        │
+│  - 优化性能                        │
+│  - 完善错误处理                    │
+└────────────┬─────────────────────┘
+             ↓
+┌──────────────────────────────────┐
+│  7. 文档与发布                      │
+│  - 编写使用说明                     │
+│  - 准备示例配置                     │
+│  - 发布到插件市场                   │
+└──────────────────────────────────┘
+```
+
+---
+
+## Source 插件开发
+
+### 步骤 1: 创建脚本文件
+
+```bash
+# 文件路径
+assets/scripts/source_myapi.ht
+```
+
+### 步骤 2: 基础结构
+
+```hetu
+// ============================================
+// 插件 ID: official.source.myapi
+// 名称: My API Source
+// 版本: 1.0.0
+// 作者: Your Name
+// 说明: 从 MyAPI 获取壁纸数据
+// ============================================
+
+// 声明需要的外部类
+external class HttpClient {
+  construct(options);
+  fun get_req(path, {options, queryParameters});
+  fun post(path, {data, options, queryParameters});
+}
+
+external class HttpResponse {
+  get statusCode;
+  get statusMessage;
+  get data;
+  get headers;
+}
+
+// 主类
+class Source {
+  var client;
+  var baseUrl = 'https://api.myapi.com';
+  
+  // 初始化
+  fun init(context) {
+    print('[MyAPI] Initializing...');
+    client = HttpClient();
+  }
+  
+  // 搜索壁纸
+  fun search(query, page) {
+    print('[MyAPI] Searching: query=${query}, page=${page}');
+    
+    // 构建 URL
+    var url = '${baseUrl}/search?q=${query}&page=${page}';
+    
+    // 发起请求
+    return client.get_req(url).then((res) {
+      print('[MyAPI] Response status: ');
+      print(res.statusCode);
+      
+      if (res.statusCode == 200) {
+        // 转换数据格式
+        return transformData(res.data);
+      } else {
+        print('[MyAPI] Request failed');
+        return [];
+      }
+    });
+  }
+  
+  // 数据格式转换
+  fun transformData(rawData) {
+    var items = rawData['items'];
+    var result = [];
+    
+    for (var item in items) {
+      result.add({
+        'id': item['id'],
+        'url': item['image_url'],
+        'thumbnail': item['thumb_url'],
+        'tags': item['tags'],
+        'description': item['title']
+      });
+    }
+    
+    return result;
+  }
+}
+
+// 导出
+export { Source }
+```
+
+### 步骤 3: 注册插件
+
+编辑 `lib/core/services/bootstrap_service.dart`:
+
+```dart
+Future<void> bootstrap() async {
+  // ... 其他代码
+
+  // 添加你的插件
+  final myApiSource = PluginEntity(
+    id: 'official.source.myapi',
+    name: 'My API Source',
+    version: '1.0.0',
+    author: 'Your Name',
+    description: '从 MyAPI 获取壁纸数据',
+    type: PluginType.source,
+    sourceCode: await rootBundle.loadString('assets/scripts/source_myapi.ht'),
+    enabled: true,
+  );
+
+  await _repository.upsertPlugin(myApiSource);
+  
+  // 更新版本号
+  static const _bootstrapKey = 'bootstrapped_v31_release'; // +1
+}
+```
+
+### 步骤 4: 测试清单
+
+- [ ] 检查日志：`✅ [PluginManager] Loaded X/X plugin modules`
+- [ ] 检查日志：`📦 Module registered: official.source.myapi`
+- [ ] 触发搜索功能
+- [ ] 验证返回的数据格式
+- [ ] 检查图片 URL 是否可访问
+- [ ] 测试分页功能
+
+---
+
+## Strategy 插件开发
+
+### 步骤 1: 创建脚本文件
+
+```bash
+# 文件路径
+assets/scripts/strategy_time_based.ht
+```
+
+### 步骤 2: 基础结构
+
+```hetu
+// ============================================
+// 插件 ID: official.strategy.time_based
+// 名称: Time-Based Strategy
+// 版本: 1.0.0
+// 作者: Your Name
+// 说明: 根据时间选择壁纸（早晨明亮，夜晚暗色）
+// ============================================
+
+class Strategy {
+  // 初始化
+  fun init(context) {
+    print('[TimeBased] Initializing...');
+  }
+  
+  // 选择壁纸
+  fun select(context, items) {
+    print('[TimeBased] Selecting from items count: ');
+    print(items.length);
+    
+    // 获取当前时间 (使用 PyroHetu 新版 Time 类)
+    var hour = Time.hour();
+    var isDaytime = Time.isDaytime();
+    
+    print('[TimeBased] Current hour: ');
+    print(hour);
+    
+    // 根据时间段选择
+    if (hour >= 6 && hour < 12) {
+      // 早晨：选择明亮、温暖色调
+      return selectByTags(items, ['bright', 'warm', 'morning']);
+    } else if (hour >= 12 && hour < 18) {
+      // 下午：选择活力、饱和色调
+      return selectByTags(items, ['vivid', 'colorful']);
+    } else if (hour >= 18 && hour < 22) {
+      // 傍晚：选择温和、舒缓色调
+      return selectByTags(items, ['sunset', 'calm', 'warm']);
+    } else {
+      // 夜晚：选择暗色、冷色调
+      return selectByTags(items, ['dark', 'night', 'cool']);
+    }
+  }
+  
+  // 根据标签选择
+  fun selectByTags(items, preferredTags) {
+    var bestMatch = null;
+    var bestScore = 0;
+    
+    for (var item in items) {
+      var score = 0;
+      var tags = item['tags'];
+      
+      // 计算匹配分数
+      for (var tag in tags) {
+        for (var preferred in preferredTags) {
+          if (tag == preferred) {
+            score = score + 1;
+          }
+        }
+      }
+      
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = item;
+      }
+    }
+    
+    // 如果没有匹配的，随机选一个
+    if (bestMatch == null && items.length > 0) {
+      var randomIndex = 0;  // 简化版，实际应该用随机数
+      return items[randomIndex];
+    }
+    
+    return bestMatch;
+  }
+}
+
+// 导出
+export { Strategy }
+```
+
+### 步骤 3: 注册插件
+
+```dart
+// bootstrap_service.dart
+
+final timeStrategy = PluginEntity(
+  id: 'official.strategy.time_based',
+  name: 'Time-Based Strategy',
+  version: '1.0.0',
+  author: 'Your Name',
+  description: '根据时间选择壁纸',
+  type: PluginType.strategy,
+  sourceCode: await rootBundle.loadString('assets/scripts/strategy_time_based.ht'),
+  enabled: true,
+);
+
+await _repository.upsertPlugin(timeStrategy);
+```
+
+---
+
+## 调试与测试
+
+### 调试技巧
+
+#### 1. 添加详细日志
+
+```hetu
+fun search(query, page) {
+  print('=== DEBUG START ===');
+  print('Query: ');
+  print(query);
+  print('Page: ');
+  print(page);
+  
+  // ... 业务逻辑
+  
+  print('Result count: ');
+  print(result.length);
+  print('=== DEBUG END ===');
+  
+  return result;
+}
+```
+
+#### 2. 使用 Chrome DevTools
+
+如果使用 `PluginWebViewService`，可以打开 WebView 调试：
+
+```dart
+// 在 plugin_webview_service.dart 中启用调试
+if (kDebugMode) {
+  await WebviewController.enableDebugging();
+}
+```
+
+#### 3. 捕获异常
+
+```hetu
+fun search(query, page) {
+  try {
+    return client.get_req(url).then((res) {
+      // 处理响应
+    });
+  } catch (e) {
+    print('Error occurred: ');
+    print(e);
+    return [];
+  }
+}
+```
+
+### 常见问题排查
+
+#### 问题 1: 插件未加载
+
+**检查：**
+- [ ] Bootstrap 版本号是否已更新？
+- [ ] 是否清除了应用数据？
+- [ ] 日志中是否有编译错误？
+
+**解决：**
+```dart
+// 更新版本号
+static const _bootstrapKey = 'bootstrapped_vXX_release';
+
+// 或手动删除数据
+flutter run --clear-cache
+```
+
+#### 问题 2: HTTP 请求失败
+
+**检查：**
+- [ ] URL 是否正确？
+- [ ] API 是否需要认证？
+- [ ] 是否有网络权限？
+
+**调试：**
+```hetu
+print('Request URL: ');
+print(url);
+
+return client.get_req(url).then((res) {
+  print('Status code: ');
+  print(res.statusCode);
+  print('Response data: ');
+  print(res.data);
+  // ...
+});
+```
+
+#### 问题 3: 数据格式错误
+
+**检查：**
+- [ ] API 返回格式是否与预期一致？
+- [ ] 是否正确转换了数据格式？
+- [ ] 字段名是否正确？
+
+**解决：**
+```hetu
+// 先打印原始数据
+print('Raw data: ');
+print(res.data);
+
+// 逐步转换
+var items = res.data['items'];
+print('Items count: ');
+print(items.length);
+```
+
+---
+
+## 发布与维护
+
+### 发布前检查清单
+
+#### 功能测试
+- [ ] 所有必需方法都已实现
+- [ ] 正常场景测试通过
+- [ ] 边界场景测试通过（空数据、网络错误等）
+- [ ] 性能测试通过（响应时间 < 3秒）
+
+#### 代码质量
+- [ ] 移除所有调试代码
+- [ ] 添加必要的注释
+- [ ] 代码格式化
+- [ ] 遵循命名规范
+
+#### 文档
+- [ ] 填写完整的插件元信息（名称、版本、作者、说明）
+- [ ] 编写使用说明
+- [ ] 提供配置示例
+- [ ] 列出已知限制
+
+### 版本管理
+
+#### 语义化版本号
+
+```
+major.minor.patch
+
+1.0.0  - 初始版本
+1.0.1  - Bug 修复
+1.1.0  - 新增功能（向后兼容）
+2.0.0  - 重大更新（可能不兼容）
+```
+
+#### 更新日志示例
+
+```markdown
+## v1.1.0 (2025-12-05)
+
+### 新增
+- 支持分页加载
+- 添加缓存机制
+
+### 修复
+- 修复网络超时问题
+- 修复图片 URL 解析错误
+
+### 优化
+- 减少 HTTP 请求次数
+- 优化数据转换性能
+```
+
+### 维护建议
+
+1. **定期更新**
+   - 每月检查 API 变化
+   - 及时修复已知 bug
+   - 跟进 Hetu 版本更新
+
+2. **用户反馈**
+   - 设置问题反馈渠道
+   - 及时回复用户问题
+   - 收集功能建议
+
+3. **性能监控**
+   - 记录平均响应时间
+   - 监控错误率
+   - 优化热点代码
+
+---
+
+## 进阶主题
+
+### 使用配置功能
+
+```hetu
+external class Config {
+  static fun getValue(key);
+  static fun setValue(key, value);
+}
+
+class Source {
+  var apiKey;
+  
+  fun init(context) {
+    // 读取配置
+    apiKey = Config.getValue('myapi.apiKey');
+    
+    if (apiKey == null) {
+      print('[MyAPI] Warning: API Key not configured');
+      apiKey = 'default_key';
+    }
+  }
+}
+```
+
+### 使用 WebView 爬虫
+
+```hetu
+external class Webview {
+  static fun fetch(url, {purgeRules, waitFor});
+  static fun openAndGetCookies(url, {userAgent});
+}
+
+class Source {
+  fun search(query, page) {
+    var url = 'https://example.com/search?q=${query}';
+    
+    return Webview.fetch(url, {
+      'purgeRules': ['script', 'style'],
+      'waitFor': '.image-container'
+    }).then((html) {
+      return parseHtml(html);
+    });
+  }
+  
+  fun parseHtml(html) {
+    // 使用 Html 类解析
+    var doc = Html.parse(html);
+    var images = doc.querySelectorAll('.image-item');
+    // ...
+  }
+}
+```
+
+### 处理认证
+
+```hetu
+class Source {
+  var cookies;
+  
+  fun init(context) {
+    // 获取已保存的 cookies
+    cookies = Config.getValue('myapi.cookies');
+    
+    if (cookies == null) {
+      // 需要登录
+      return login();
+    }
+  }
+  
+  fun login() {
+    var loginUrl = 'https://example.com/login';
+    
+    return Webview.openAndGetCookies(loginUrl).then((cookies) {
+      Config.setValue('myapi.cookies', cookies);
+      this.cookies = cookies;
+    });
+  }
+}
+```
+
+---
+
+## 参考资源
+
+### 官方文档
+- [Hetu Script 文档](./hetu_best_practices.md)
+- [Hetu 调试指南](./hetu_debugging_history.md)
+- [项目完成报告](./walkthrough.md)
+
+### 示例项目
+- `assets/scripts/source_waifu.ht` - Waifu Source 实现
+- `assets/scripts/strategy_default.ht` - 默认策略实现
+
+### 社区资源
+- GitHub Issues - 问题反馈
+- Discussion - 功能讨论
+
+---
+
+## 快速参考卡片
+
+### Hetu 语法速查
+
+```hetu
+// 变量声明
+var myVar = 'value';
+var myNumber = 42;
+var myList = ['a', 'b', 'c'];
+var myMap = { 'key': 'value' };
+
+// 条件语句
+if (condition) {
+  // ...
+} else if (otherCondition) {
+  // ...
+} else {
+  // ...
+}
+
+// 循环
+for (var item in items) {
+  print(item);
+}
+
+// 函数
+fun myFunction(arg1, arg2) {
+  return arg1 + arg2;
+}
+
+// 类
+class MyClass {
+  var property;
+  
+  fun method() {
+    return this.property;
+  }
+}
+
+// 异步
+client.get_req(url).then((res) {
+  return res.data;
+});
+```
+
+### 外部类速查
+
+```hetu
+// HTTP 客户端
+external class HttpClient {
+  construct(options);
+  fun get_req(path, {options, queryParameters});
+  fun post(path, {data, options, queryParameters});
+}
+
+external class HttpResponse {
+  get statusCode;
+  get data;
+  get headers;
+}
+
+// HTML 解析
+external class Html {
+  static fun parse(html);
+}
+
+external class Document {
+  fun querySelector(selector);
+  fun querySelectorAll(selector);
+}
+
+external class Element {
+  fun attr(name);
+  fun text();
+}
+
+// WebView
+external class Webview {
+  static fun fetch(url, {purgeRules, waitFor});
+  static fun openAndGetCookies(url, {userAgent});
+}
+
+// 配置
+external class Config {
+  static fun getValue(key);
+  static fun setValue(key, value);
+}
+```
+
+---
+
+**最后更新：** 2025-12-05  
+**维护者：** Aura Wallpaper Team  
+**文档版本：** 1.0.0

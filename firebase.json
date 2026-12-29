@@ -1,0 +1,15 @@
+﻿{
+  "projects": {
+    "default": "aurawallpaper-edba8"
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "aurawallpaper",
+        "supportEmail": "oakgeol@gmail.com"
+      }
+    }
+  }
+}

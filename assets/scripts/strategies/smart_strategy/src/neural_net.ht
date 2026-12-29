@@ -1,0 +1,59 @@
+// Brain Kernel: Neural Network Implementation
+// This file mimics a biological neuron behavior
+
+class Neuron {
+  var weights = {} // Map<String, double>
+  var bias = 0.0
+  var name = "Neuron"
+
+  construct (name, [weights, bias]) {
+    this.name = name
+    this.weights = weights ?? {}
+    this.bias = bias ?? 0.0
+  }
+
+  // Activation Function: Sigmoid (0.0 to 1.0)
+  // Maps infinite input to a probability
+  fun _sigmoid(x) {
+    return 1.0 / (1.0 + Math.exp(-x))
+  }
+
+  // Forward Propagation
+  // Input: Map of normalized sensor data (0.0 - 1.0)
+  fun activate(inputs) {
+    var sum = bias
+    
+    for (var key in inputs.keys) {
+      if (weights.containsKey(key)) {
+        // Synaptic Transmission
+        var inputVal = inputs[key] ?? 0.0
+        var weight = weights[key]
+        sum = sum + (inputVal * weight)
+      }
+    }
+
+    var result = _sigmoid(sum)
+    // print("[Neuron:${name}] Input:${inputs} -> Output:${result}")
+    return result
+  }
+}
+
+export { Neuron, NeuralNet }
+
+class NeuralNet {
+  var neurons = {}
+
+  fun addNeuron(neuron) {
+    neurons[neuron.name] = neuron
+  }
+
+  // Batch activation
+  // Returns: Map<String, double> { "Eco": 0.9, "Play": 0.1 }
+  fun forward(inputs) {
+    var outputs = {}
+    for (var name in neurons.keys) {
+      outputs[name] = neurons[name].activate(inputs)
+    }
+    return outputs
+  }
+}

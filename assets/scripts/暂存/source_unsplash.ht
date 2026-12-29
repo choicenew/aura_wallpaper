@@ -1,0 +1,212 @@
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+import 'module:user' as user;
+import 'module:storage' as storage;
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var User = user.User;
+var Storage = storage.Storage;
+
+class Source {
+  var id = 'community.source.unsplash';
+  var version = '1.0.2';
+  var name = 'Unsplash';
+  var description = 'Beautiful Free Images & Pictures';
+  var author = 'Community';
+  var icon = '';
+
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon
+    };
+  }
+  
+  var client;
+
+  fun init(context) {
+    var options = HttpBaseOptions(
+      headers: {
+        'User-Agent': Webview.getUserAgent(),
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://api.unsplash.com",
+        "hint": "Unsplash API Base"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(),
+        }
+      },
+      {
+        "key": "api_key",
+        "type": "text",
+        "label": "Access Key",
+        "default": "yTBcYNAtnRHbrYMn2p4DrBiqzOAfdH9nyexQQtJWO-E",
+        "hint": "Unsplash Access Key (Client ID)"
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects'
+      },
+      {
+        "key": "orientation",
+        "type": "text",
+        "label": "Orientation",
+        "default": "portrait",
+        "hint": "landscape, portrait, squarish"
+      },
+      {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Show NSFW",
+        "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+      },
+       {
+        "key": "content_filter",
+        "type": "text", 
+        "label": "Content Filter",
+        "default": "low",
+        "hint": "low, high"
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3
+      }
+    ];
+  }
+
+  fun search(query, page, {config}) {
+    var baseUrl = 'https://api.unsplash.com';
+    var accessKey = 'yTBcYNAtnRHbrYMn2p4DrBiqzOAfdH9nyexQQtJWO-E';
+    var orientation = 'portrait';
+    var contentFilter = 'low';
+
+    if (config != null) {
+       if (config['base_url'] != null) baseUrl = config['base_url'];
+       if (config['api_key'] != null && config['api_key'] != '') accessKey = config['api_key'];
+       if (config['orientation'] != null) orientation = config['orientation'];
+       if (config['content_filter'] != null) contentFilter = config['content_filter'];
+       
+       if (config['is_nsfw'] == true) {
+           contentFilter = 'high'; // Assuming high allows more? Actually 'content_filter=high' usually RESTRICTS. 
+           // Unsplash uses 'low' (default) or 'high' (strict). 
+           // Wait, for NSFW we might want 'low' safety or off? Unsplash is generally safe.
+           // Leaving as is.
+       }
+    }
+
+    var isRandom = (query == '' || query == 'random');
+    // Using configured base url
+    var url = isRandom ? baseUrl + '/photos/random' : baseUrl + '/search/photos';
+    
+    var params = {
+       'client_id': accessKey,
+       'page': page.toString(),
+       'per_page': '30',
+       'content_filter': contentFilter
+    };
+
+    if (isRandom) {
+       params['count'] = '30';
+       params['orientation'] = orientation;
+       if (query != '' && query != 'random') params['query'] = query; 
+    } else {
+       params['query'] = query;
+       params['orientation'] = orientation;
+    }
+
+    print('[Unsplash] Requesting ' + url);
+
+    return client.get_req(url, queryParameters: params).then((res) {
+       if (res.statusCode != 200) { 
+           return []; 
+       }
+       
+       var list = [];
+       if (res.data is List) {
+           list = res.data;
+       } else if (res.data is Map && res.data['results'] != null) {
+           list = res.data['results'];
+       }
+
+       var results = [];
+       for (var i=0; i<list.length; i++) {
+           var item = list[i];
+           var urls = item['urls'];
+           var user = item['user'];
+           
+           results.add({
+               'id': item['id'],
+               'url': urls['raw'] + '&w=2160&fmt=webp', 
+               'thumbnail': urls['small'],
+               'title': item['description'] ?? item['alt_description'] ?? 'Unsplash Image',
+               'author': user['name'],
+               'authorAvatar': user['profile_image']['medium'],
+               'authorUrl': user['links']['html'],
+               'likes_count': item['likes'],
+               'published_at': item['created_at'],
+               'description': (item['description'] ?? '') + '\nLocation: ' + (user['location'] ?? 'Unknown'),
+               'originUrl': item['links']['html']
+           });
+       }
+       return results;
+    });
+  }
+
+  fun getDetail(id) {
+    var accessKey = 'yTBcYNAtnRHbrYMn2p4DrBiqzOAfdH9nyexQQtJWO-E'; 
+    var url = 'https://api.unsplash.com/photos/' + id + '?client_id=' + accessKey;
+    
+    return client.get_req(url).then((res) {
+         if (res.statusCode != 200) return null;
+         var item = res.data;
+         var urls = item['urls'];
+         var user = item['user'];
+         
+         return {
+             'id': item['id'],
+             'title': item['description'] ?? item['alt_description'] ?? 'Unsplash Image',
+             'images': [urls['raw'] + '&w=2160&fmt=webp'],
+             'url': urls['raw'] + '&w=2160&fmt=webp',
+             'author': user['name'],
+             'authorAvatar': user['profile_image']['medium'],
+             'likes_count': item['likes'],
+             'downloads_count': item['downloads'],
+             'views_count': item['views'],
+             'tags': [], 
+             'published_at': item['created_at']
+         };
+    });
+  }
+}
+
+
+export { Source }

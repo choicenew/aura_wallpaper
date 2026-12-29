@@ -1,0 +1,435 @@
+// ===================================================================================
+// AURA WALLPAPER PLUGIN TEMPLATE (v2.1)
+// Language: Hetu Script (Similar to Dart/JavaScript)
+// File Extension: .ht
+// ===================================================================================
+
+// -----------------------------------------------------------------------------------
+// SECTION 1: CORE EXTERNALS (🌟 MODULAR SYSTEM)
+// These define the standard functionality available to all plugins via Modules.
+// -----------------------------------------------------------------------------------
+
+// 1.1 Imports (Standardized)
+import 'module:http' as http;
+import 'module:host_webview' as webview;
+import 'module:crypto' as crypto;
+import 'module:http' as http;
+import 'module:host_html' as html;
+import 'module:regex' as regex;
+import 'module:future' as future;
+import 'module:datetime' as datetime;
+import 'module:base32' as base32;
+import 'module:base64' as base64;
+import 'module:utf8' as utf8;
+import 'module:timer' as timer;
+import 'module:host_config' as config;
+import 'module:time' as time;
+import 'module:user' as user;
+import 'module:storage' as storage;
+// [Optional] Translation Module (for manual control)
+// import 'module:translate' as translate;
+
+// Optional Hardware Modules
+// import 'module:location' as location;
+// import 'module:battery' as battery;
+// import 'module:network' as network;
+// import 'module:weather' as weather;
+// import 'module:usage' as usage;
+// import 'module:motion' as motion;
+// import 'module:storage' as storage;
+
+// =================================================================================
+// 2. GLOBAL VARIABLES & TYPE ALIASES (⚠️DO NOT MODIFY)
+// These map the platform headers modules to easier-to-use variable names.
+// =================================================================================
+
+// 2.1 Type Aliases & Documentation
+var HttpClient = http.HttpClient;
+var HttpBaseOptions = http.HttpBaseOptions;
+var RequestOptions = http.RequestOptions;
+var HttpResponse = http.HttpResponse;
+var Webview = webview.Webview;
+var Crypto = crypto.Crypto;
+var Regex = regex.Regex;
+var FutureUtils = future.FutureUtils;
+var DateTime = datetime.DateTime;
+var Duration = datetime.Duration;
+var Utf8Codec = utf8.Utf8Codec;
+var Base64 = base64.Base64;
+var Base32 = base32.Base32;
+var Timer = timer.Timer;
+var HtmlDocument = html.Document; 
+var HtmlElement = html.Element;
+//   static fun sha1(bytes) -> List<int>
+//   static fun sha256(bytes) -> List<int>
+//   static fun md5(bytes) -> List<int>
+//   static fun hexEncode(bytes) -> String
+//   static fun base64Encode(str) -> String
+//   static fun hmacSha256(key, bytes) -> List<int>
+
+var Regex = regex.Regex;
+//   construct(pattern, {caseSensitive, multiLine})
+//   fun hasMatch(input) -> bool
+//   fun firstMatch(input) -> Match
+//   fun allMatches(input) -> List<Match>
+//   fun stringMatch(input) -> String?
+//   static fun escape(text) -> String
+//   Match properties: .start, .end, .group(i), .namedGroup(name), .input
+
+var Timer = timer.Timer;
+//   construct(duration, callback)
+//   static fun periodic(duration, callback)
+
+var Utf8Codec = utf8.Utf8Codec;
+//   fun encode(str) -> List<int>
+//   fun decode(bytes) -> String
+
+var Base64 = base64.Base64;
+//   static fun encode(bytes) -> String
+//   static fun decode(str) -> List<int>
+
+var Base32 = base32.Base32;
+//   static fun encode(bytes) -> String
+//   static fun decode(str) -> List<int>
+//   static fun encodeHexString(hex) -> String
+
+var FutureUtils = future.FutureUtils;
+//   static fun delayed(duration, [callback]) -> Future
+//   static fun execute(futures, {delay}) -> Future<List>
+//   static fun chain(functions, {delay}) -> Future<List>
+
+var DateTime = datetime.DateTime;
+var Duration = datetime.Duration;
+//   DateTime.now()
+//   DateTime.utc(year, ...)
+//   DateTime.fromMillisecondsSinceEpoch(ms)
+//   DateTime.parse(str)
+//   Properties: .year, .month, .day, .hour... .millisecondsSinceEpoch
+//   Methods: .add(Duration), .subtract(Duration), .toIso8601String(), .toLocal(), .toUtc()
+
+var User = user.User;
+//   fun getFollowedAuthors() -> Future<List>
+//   fun isFavorite(id) -> Future<bool>
+//   fun setFavorite(id, bool) -> Future
+
+var Storage = storage.Storage;
+//   fun get(key) -> Future<String?>
+//   fun set(key, value) -> Future<bool>
+
+// var Translate = translate.Translate; // (Optional)
+//   static fun translate(text, {source, target}) -> Future<String>
+
+// [Legacy / Hardware Access]
+// var NativeContext = context.NativeContext; // Legacy
+//   static fun getBatteryLevel() -> Future<int>
+//   static fun getLocation() -> Future<Map>
+//   static fun getNetworkType() -> Future<String>
+//   static fun getWeather(lat, lng) -> Future<Map>
+//   static fun log(msg) { debugPrint(msg); }
+//   static fun getTimezone() -> String
+
+var Time = time.Time;
+var Battery = context.Battery;
+var Network = context.Network;
+var Weather = context.Weather;
+var Location = context.Location;
+
+// --- System Modules ---
+
+// Webview
+// Use to bypass WAF, get real User-Agent, or render simple JS
+// [Headers]: Use Webview.getUserAgent() to look like a real browser.
+var Webview = webview.Webview; 
+//   static fun getUserAgent() -> String
+//   static fun getCookies(url) -> Future<Map>
+//   fun loadUrl(url) -> Future
+//   fun eval(js) -> Future<String>
+
+// HttpClient
+// Standard HTTP Client
+// Note: post/put/delete are NOT strictly supported in all versions, stick to get_req.
+var HttpClient = http.HttpClient;
+//   construct(options);
+//   fun get_req(path, {options, queryParameters});
+//   fun post(path, {data, options});
+//   fun put(path, {data, options});
+//   fun delete(path, {data, options});
+
+var HttpBaseOptions = http.HttpBaseOptions;
+//   construct({baseUrl, headers, connectTimeout, receiveTimeout});
+
+var RequestOptions = http.RequestOptions;
+
+var HttpResponse = http.HttpResponse; 
+//   get statusCode;
+//   get data; // Returns Map or List depending on JSON
+//   get headers;
+
+
+// -----------------------------------------------------------------------------------
+// SECTION 2: HTML PARSING (⚠️ OPTIONAL)
+// If you are parsing an API (JSON), you can delete or keep this block.
+// To use HTML parsing, uncomment the import and aliases below.
+// -----------------------------------------------------------------------------------
+
+// import 'module:host_html' as html;
+
+// 2.1 Type Aliases & Documentation
+// Uncomment to enable HTML features.
+
+/*
+var Html = html.Html;
+  // static fun parse(htmlString) -> Document
+
+var Document = html.Document;
+  // fun querySelector(selector) -> Element
+  // fun querySelectorAll(selector) -> List<Element>
+  // get body -> Element
+  // get head -> Element
+
+var Element = html.Element;
+  // fun attr(name) -> String
+  // fun getAttribute(name) -> String
+  // get text -> String
+  // get innerHtml -> String
+  // get outerHtml -> String
+  // fun querySelector(selector) -> Element
+  // fun querySelectorAll(selector) -> List<Element>
+  // get attributes -> Map
+  // get className -> String
+  // get id -> String
+  // get parent -> Element
+  // get children -> List<Element>
+*/
+
+// -----------------------------------------------------------------------------------
+// SECTION 3: PLUGIN IMPLEMENTATION (🌟 MODIFY THIS)
+// -----------------------------------------------------------------------------------
+class Source {
+  fun manifest() {
+    return {
+      'id': id,
+      'name': name,
+      'version': version,
+      'description': description,
+      'author': author,
+      'icon': icon, // [Optional] Icon URL or Base64
+      'languages': ['en'], // [New] Supported languages (ISO 639-1)
+      'default_language': 'en' // [New] Fallback language
+    };
+  }
+
+  // =================================================================================
+  // 3.1 METADATA
+  // Format must be: var variableName = 'value';
+  // =================================================================================
+  
+  // Unique ID. Must be globally unique. Format: [community|official].[type].[name]
+  var id = 'community.source.example'; 
+  
+  var version = '1.0.0'; 
+  var name = 'Example Source';
+  var description = 'Gets wallpapers from Example.com';
+  var author = 'Your Name';
+  var icon = ''; // [Optional] Plugin Icon
+
+  // Internal client holder
+  var client;
+
+  // =================================================================================
+  // 3.2 INITIALIZATION
+  // =================================================================================
+  fun init(context) {
+    // Basic setup. Use Webview.getUserAgent() to avoid bot detection.
+    var options = HttpBaseOptions(
+      headers: {
+        'user-agent': Webview.getUserAgent(),
+        'accept': 'application/json',
+      }
+    );
+    client = HttpClient(options);
+  }
+
+  // =================================================================================
+  // 3.3 CONFIGURATION SCHEMA
+  // Defines the Settings UI.
+  // =================================================================================
+  fun getConfigSchema() {
+    return [
+      {
+        "key": "base_url",
+        "type": "text",
+        "label": "API Base URL",
+        "default": "https://api.example.com/v1",
+        "hint": "Change this if the API endpoint changes"
+      },
+      {
+        'key': 'headers',
+        'type': 'hidden',
+        'default': {
+          'user-agent': Webview.getUserAgent(), // Mimics a real browser
+          // 'accept': 'application/json',
+          // 'accept-language': 'en-US,en;q=0.9',
+        }
+      },
+      {
+        "key": "api_key",
+        "type": "text",
+        "label": "API Key",
+        "default": "",
+        "hint": "Optional: API Key for authentication"
+      },
+      {
+        'key': 'allow_navigation',
+        'type': 'bool',
+        'label': 'Allow Navigation',
+        'default': true,
+        'hint': 'Allow redirects (important for Cloudflare)'
+      },
+      {
+        'key': 'sorting',
+        'type': 'text',
+        'label': 'Sorting',
+        'default': 'recent',
+        'hint': 'Sort order: recent, trending, popular'
+      },
+      {
+        "key": "is_nsfw",
+        "type": "bool",
+        "label": "Show NSFW",
+        "default": false
+      },
+      {
+        'key': 'login_url',
+        'type': 'hidden',
+        // 'default': 'https://example.com/login' // URL to open in WebView for login
+      },
+      {
+        "key": "max_preload",
+        "type": "number", 
+        "label": "Max Preload Batches",
+        "default": 3,
+        "hint": "Max pages to buffer ahead (default: 3)"
+      }
+    ];
+  }
+
+  // =================================================================================
+  // 3.4 SEARCH LOGIC (CRITICAL)
+  // Recommended Pattern: Async/Await (Modern)
+  // Replaces the old .then() callback pattern for better readability.
+  // =================================================================================
+  async fun search(query, page, {config}) {
+    // 1. Prepare Config & URL (Safe Handling)
+    var cfg = config ?? {}; // Prevent crash if config is null
+    
+    var baseUrl = 'https://api.example.com/v1';
+    if (cfg['base_url'] != null) {
+       baseUrl = cfg['base_url'];
+    }
+
+    var url = baseUrl + '/search';
+    
+    // [Persistence Example] Update Config if needed (e.g. Refresh Token)
+    /*
+    if (shouldUpdateToken) {
+       config['token'] = 'new_token';
+       User.updateConfig(id, config); // Persist to DB
+    }
+    */
+    
+    // 2. Prepare Query
+    // Note: If query is 'random', you might want to remove it or change behavior
+    var q = query;
+    if (q == 'random') q = ''; 
+    
+    var params = {
+      'page': page.toString(),
+      'q': q,
+      'limit': '30'
+    };
+    
+    // [Translation Note]
+    // The host application automatically translates the search query 
+    // into one of your supported 'languages' defined in manifest().
+    // You typically receive English here if 'languages'=['en'].
+
+    debugPrint('[Example] Requesting: ' + url);
+
+    // 3. Execute Request (Using async/await)
+    var res = await client.get_req(url, queryParameters: params);
+       
+    // A. Check Status
+    debugPrint('[Example] Status: ' + res.statusCode.toString());
+    if (res.statusCode != 200) return [];
+
+    // B. Get Data
+    // ⚠️ IMPORTANT: Define variable BEFORE usage/printing
+    var data = res.data;
+    debugPrint('[Example] Data received: ' + data.toString());
+
+    // C. Parse List
+    // Check if key exists (e.g. data['images'] or data['data'])
+    var list = data['data'];
+    if (list == null) return [];
+
+    var results = [];
+
+    // ⚠️ CRITICAL: Use Standard C-Style Loop
+    // Do NOT use 'for (var item in list)' -> It can fail on some List types!
+    for (var i = 0; i < list.length; i++) {
+       var item = list[i];
+       
+       // Map to Application Entity
+       var wallpaper = {
+           'id': item['id'].toString(), 
+           'url': item['full_url'],
+           'thumbnail': item['thumb_url'] ?? item['full_url'],
+           'title': item['title'] ?? 'Untitled', 
+           'author': item['artist'] ?? 'Unknown',
+           'authorAvatar': item['artist_avatar_url'], // [NEW] Author Avatar
+           'authorUrl': item['artist_url'], // [NEW] Link to Author Profile
+           'tags': item['tags'] ?? [], 
+           'description': item['caption'], 
+           'originUrl': item['link'], // [Critical] Link to the original page or folder
+           'contentRating': item['is_nsfw'] ? 'nsfw' : 'safe',
+           'pageCount': item['page_count'],
+           // [Advanced]
+           'contentType': 'image', // image, video, manga, gif
+           'viewsCount': item['views_count'],
+           'likesCount': item['likes_count'],
+           'httpHeaders': {'Referer': 'https://pixiv.net/'}, 
+           'metadata': {'camera': 'Sony a7'}
+       };
+       results.add(wallpaper);
+    }
+    
+    debugPrint('[Example] Returning ' + results.length.toString() + ' items');
+    return results;
+  }
+
+  // =================================================================================
+  // 3.5 DETAIL LOGIC
+  // =================================================================================
+  async fun getDetail(wallpaperId) {
+     var url = 'https://api.example.com/v1/image/' + wallpaperId;
+     
+     var res = await client.get_req(url);
+     if (res.statusCode != 200) return null;
+     var data = res.data;
+     
+     // Return enriched object
+     return {
+        'id': wallpaperId,
+        'title': data['title'],
+        'images': [data['url']], // Gallery support
+        'author': data['artist'],
+        'description': data['description'],
+        'tags': data['tags'],
+        'views_count': data['views'],
+        'published_at': data['created_at']
+     };
+  }
+}
+
+export { Source }

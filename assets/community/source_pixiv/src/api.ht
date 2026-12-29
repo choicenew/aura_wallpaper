@@ -1,0 +1,58 @@
+import 'module:src/network.ht' as net;
+import 'module:src/constants.ht' as consts;
+
+var PixivNetwork = net.PixivNetwork;
+var Constants = consts.Constants;
+
+class PixivApi {
+  var network;
+  
+  construct(netInstance) {
+    network = netInstance;
+  }
+
+  // AuthApi.kt
+  fun refreshToken(refreshToken) {
+    var data = {
+       'client_id': Constants.CLIENT_ID,
+       'client_secret': Constants.CLIENT_SECRET,
+       'grant_type': 'refresh_token',
+       'refresh_token': refreshToken,
+       'include_policy': 'true'
+    };
+    return network.request('POST', '/auth/token', data: data, isAuth: true);
+  }
+
+  // PixivApi.kt: getIllustRecommended
+  fun getRecommended() {
+    var params = {
+      'filter': 'for_android',
+      'include_ranking_illusts': 'true',
+      'include_privacy_policy': 'true'
+    };
+    return network.request('GET', '/v1/illust/recommended', params: params);
+  }
+
+  // PixivApi.kt: searchIllust
+  fun searchIllust(word, {sort, search_target}) {
+    var params = {
+      'word': word,
+      'filter': 'for_android',
+      'include_translated_tag_results': 'true',
+      'merge_plain_keyword_results': 'true',
+      'sort': sort ?? 'date_desc',
+      'search_target': search_target ?? 'partial_match_for_tags'
+    };
+    return network.request('GET', '/v1/search/illust', params: params);
+  }
+  
+  // User Illusts
+  fun getUserIllusts(userId) {
+     var params = {
+       'user_id': userId,
+       'filter': 'for_android',
+       'type': 'illust'
+     };
+     return network.request('GET', '/v1/user/illusts', params: params);
+  }
+}

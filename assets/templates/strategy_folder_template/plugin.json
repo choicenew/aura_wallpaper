@@ -1,0 +1,9 @@
+{
+    "id": "template.strategy.folder",
+    "version": "1.0.0",
+    "author": "Aura Team",
+    "type": "strategy",
+    "name": "Strategy (Folder Template)",
+    "description": "Template for multi-file strategy structure.",
+    "icon": ""
+}

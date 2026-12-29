@@ -1,0 +1,79 @@
+Finish setting up your project
+1.
+
+Follow the instructions in the Unity Developer Integration Guide by using these Game IDs:
+
+​
+6028475
+​
+​
+6028474
+​
+2.
+
+We created a set of Ad Units for your project. Go to Ad Units and start designating surfacing points to serve ads in your game.
+
+3.
+
+Follow the Best Practice Guide to maximize revenue with Unity Ads.
+
+
+
+Ad units
+​
+Search
+
+Ad unit
+Last 7 dayseCPM
+Est. revenue
+Impressions
+Interstitial
+Interstitial Android
+ID: Interstitial_Android
+-
+
+-
+
+-
+
+Interstitial
+Interstitial iOS
+ID: Interstitial_iOS
+-
+
+-
+
+-
+
+Rewarded
+Rewarded Android
+ID: Rewarded_Android
+-
+
+-
+
+-
+
+Rewarded
+Rewarded iOS
+ID: Rewarded_iOS
+-
+
+-
+
+-
+
+Banner
+Banner Android
+ID: Banner_Android
+-
+
+-
+
+-
+
+Banner
+Banner iOS
+ID: Banner_iOS
+
+
